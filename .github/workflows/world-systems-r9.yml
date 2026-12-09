@@ -129,14 +129,21 @@ jobs:
           PY
           sha256sum "${RUNNER_TEMP}/NetLogo-7.0.4-64.tgz"
           tar xzf "${RUNNER_TEMP}/NetLogo-7.0.4-64.tgz" -C "${RUNNER_TEMP}/netlogo-dist"
-          find "${RUNNER_TEMP}/netlogo-dist" -name NetLogo_Console -type f -print
+          # NetLogo_Console can be an executable launcher symlink, not a regular file.
+          # Discover its published name without assuming GNU find -type f.
+          find "${RUNNER_TEMP}/netlogo-dist" -name NetLogo_Console -print -exec ls -l {} \;
       - name: Execute actual NetLogo 7.0.4 model, strict canonical comparison
         shell: bash
         working-directory: rdte/world-systems/r9
         run: |
           set -euo pipefail
-          mapfile -d '' bin < <(find "${RUNNER_TEMP}/netlogo-dist" -name NetLogo_Console -type f -print0)
-          test "${#bin[@]}" -eq 1
+          mapfile -d '' bin < <(find "${RUNNER_TEMP}/netlogo-dist" -name NetLogo_Console -print0)
+          if test "${#bin[@]}" -ne 1; then
+            echo "NETLOGO_LAUNCHER_NOT_FOUND: displaying installation entrypoints" >&2
+            find "${RUNNER_TEMP}/netlogo-dist" -maxdepth 4 \( -iname '*headless*' -o -iname '*console*' -o -name NetLogo \) -print >&2
+            exit 1
+          fi
+          test -x "${bin[0]}"
           (cd "${RUNNER_TEMP}/netlogo-run" && /usr/bin/time -p "${bin[0]}" --headless \
             --model "${GITHUB_WORKSPACE}/rdte/world-systems/r9/engines/model.nlogox" \
             --experiment r9 --table "${RUNNER_TEMP}/netlogo-experiment.csv" --threads 1)
