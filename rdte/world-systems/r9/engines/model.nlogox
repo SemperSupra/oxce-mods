@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <model version="NetLogo 7.0.4" snapToGrid="true">
- <code><source><![CDATA[
+ <code><![CDATA[
 globals [events]
 patches-own [stockv demandv servedv]
 turtles-own [site-id]
@@ -78,9 +78,9 @@ to go
   tick
 end
 
-]]></source></code>
+]]></code>
  <widgets><view x="10" y="10" width="230" height="100" minPxcor="0" maxPxcor="2" minPycor="0" maxPycor="0" patchSize="20.0" wrappingAllowedX="false" wrappingAllowedY="false" fontSize="12" updateMode="1" showTickCounter="true" frameRate="30.0"/></widgets>
- <info><text>Original bounded spatial resource-allocation model for cross-engine RDT&amp;E. Not stock OXCE.</text></info>
- <turtleShapes/><linkShapes/><previewCommands><text>setup</text></previewCommands>
- <experiments><experiment name="r9" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1"><setup><source>setup</source></setup><go><source>go</source></go><metrics><metric><source>ticks</source></metric></metrics></experiment></experiments>
+ <info>Original bounded spatial resource-allocation model for cross-engine RDT&amp;E. Not stock OXCE.</info>
+ <turtleShapes/><linkShapes/><previewCommands>setup</previewCommands>
+ <experiments><experiment name="r9" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1"><setup>setup</setup><go>go</go><metrics><metric>ticks</metric></metrics></experiment></experiments>
 </model>
