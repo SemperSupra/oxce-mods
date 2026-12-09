@@ -11,6 +11,7 @@ import math
 import os
 import platform
 import random
+import shutil
 import statistics
 import subprocess
 import sys
@@ -141,10 +142,18 @@ def execute(name, index, args, oracle):
                    str(R9 / "engines" / "agents.jl")]
         cwd = loc
     elif name == "netlogo":
+        # NetLogo may resolve relative file-open paths to the model's directory.
+        # Move only an exact byte-for-byte ORIGINAL model copy into disposable
+        # run-local scratch; never mutate the authoritative R9 source or other
+        # trials' event journals.
+        source_model = R9 / "engines" / "model.nlogox"
+        staged_model = loc / "model.nlogox"
+        shutil.copyfile(source_model, staged_model)
+        if staged_model.read_bytes() != source_model.read_bytes():
+            raise BenchmarkFailure("Staged NetLogo model not byte-identical")
         command = [str(args.netlogo_exe), "--headless", "--model",
-                   str(R9 / "engines" / "model.nlogox"),
-                   "--experiment", "r9", "--table", str(loc / "table.csv"),
-                   "--threads", "1"]
+                   str(staged_model), "--experiment", "r9",
+                   "--table", str(loc / "table.csv"), "--threads", "1"]
         cwd = loc
     else:
         raise BenchmarkFailure("Unrecognized framework")
