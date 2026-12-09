@@ -64,14 +64,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: julia-actions/setup-julia@v2.4.0
         with:
-          version: '1.12.7'
-      - name: Install Agents.jl 7.0.1 in disposable test environment
+          version: '1.13.4'
+      - name: Install source-qualified Agents.jl 7.0.3 with upstream macro fix
         shell: bash
         run: |
           set -euo pipefail
           export JULIA_PROJECT="${RUNNER_TEMP}/r9-julia"
           mkdir -p "$JULIA_PROJECT"
-          julia -e 'using Pkg; Pkg.add(PackageSpec(name="Agents",version="7.0.1")); Pkg.status()'
+          julia -e 'using Pkg; Pkg.add(PackageSpec(name="Agents",version="7.0.3")); Pkg.status()'
       - name: Actual Agents.jl StandardABM parity against original Go source
         shell: bash
         working-directory: rdte/world-systems/r9
