@@ -48,7 +48,7 @@ function emit_case(stock::Vector{Int}, demand::Vector{Int}, radius::Int, order::
 end
 
 function main()
-    @assert Base.pkgversion(Agents)==v"7.0.1" "Agents.jl version drift"
+    @assert Base.pkgversion(Agents)==v"7.0.3" "Agents.jl version drift"
     for number in 0:728
         n = number
         digits = Int[]
