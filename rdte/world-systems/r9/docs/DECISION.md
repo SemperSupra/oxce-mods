@@ -6,7 +6,7 @@ Status: **OWNER CONCURRED WITH DIRECTION; R9 CANDIDATE NOT YET MERGED OR RELEASE
 
 1. Retain Mesa as **provisional** ABM reference because R5–R7 reproduced synthetic agent/scheduling/spatial behavior in the real Mesa runtime. Do not assert it is universally fastest or the only scientific platform.
 2. Reuse OpenSpiel for formal game theory and PettingZoo for standardized multi-agent player interfaces, each with its separate existing R8 12-case runtime evidence. Neither replaces the OXCE engine or an ABM backend.
-3. Run a direct NetLogo 7.0.4 and Agents.jl 7.0.1 comparison against the same source-locked Go R6 3-site reference **before** choosing the preferred second ABM. Other candidates (GAMA/Repast) remain documented, triaged by geography or scale requirements.
+3. Run a direct NetLogo 7.0.4 and Agents.jl 7.0.3 comparison against the same source-locked Go R6 3-site reference **before** choosing the preferred second ABM. Other candidates (GAMA/Repast) remain documented, triaged by geography or scale requirements.
 4. Adopt the shared Model Mechanisms B1 DOE protocol *only after* its owning DLE accepts honest typed world-law treatment; do not encode active simulation changes as treatment `none`.
 5. Keep the Way-of-Working's DLE #39/#27 and three-audience usability, no new queue/registry, private-work delegation or new release gate.
 
