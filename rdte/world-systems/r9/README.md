@@ -12,7 +12,7 @@ Provisional roles, not universal winners:
 | Game theory | OpenSpiel 2.0.2 | R8 12-case game-theory API passed; deepen adversarial/hidden-info analysis |
 | Automated-policy interface | PettingZoo 1.28.0 | R8 12-case Parallel/AEC API passed; real player adapters not yet admitted |
 | Independent ABM comparator | NetLogo 7.0.4 | **R9 actual headless native parity not yet established at source creation** |
-| Performance-oriented ABM | Agents.jl 7.0.1 | **R9 actual Julia agent-framework parity not yet established at source creation** |
+| Performance-oriented ABM | Agents.jl 7.0.3 | **R9 actual Julia agent-framework parity not yet established at source creation** |
 | OXCE game rule authority | Stock OXCE | Actual native engine/gates remain separate |
 
 Do **not** make a performance, quality, ease-of-development, or player-fun selection from package descriptions or synthetic test counts.
@@ -23,7 +23,7 @@ The **same** original synthetic three-site `R6` scenario set is evaluated in eac
 
 **Causal invariants:** exact per-agent amounts, ordered events, identical parameter bindings, no out-of-radius transfers, no negative or newly created resources, all 4,374 distinct IDs, order-insensitivity at radius 0, and fixed oracle digest `f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0`. Any divergence FAILS semantic parity and prohibits a speed ranking.
 
-**Native APIs:** Mesa's real `CellAgent/OrthogonalVonNeumannGrid/AgentSet` using the existing R6 implementation; NetLogo 7.0.4's own real 3×1 patches, turtles, `ask`, and headless BehaviorSpace; Agents.jl 7.0.1's real `StandardABM`, typed agent and `Schedulers.ByID()`.
+**Native APIs:** Mesa's real `CellAgent/OrthogonalVonNeumannGrid/AgentSet` using the existing R6 implementation; NetLogo 7.0.4's own real 3×1 patches, turtles, `ask`, and headless BehaviorSpace; Agents.jl 7.0.3's real `StandardABM`, typed agent and `Schedulers.ByID()`.
 
 ### Reproduce locally (human/automation/agent)
 
@@ -62,3 +62,7 @@ If a runner cannot fetch an admitted runtime, preserve the provider/download/fir
 `world-systems-r9.yml` uses source-reviewed public CPU jobs and no private access, artifact upload, external secrets, dispatch or paid private runner minutes. Mesa and Go reuse accepted R6 original code. NetLogo and Agents.jl adapters are original; the workflow downloads upstream runtime packages without redistributing them. Public code references are not an automatic release of any OXCE game or proprietary assets. Capturing `sha256sum` of a downloaded artifact identifies that one run but **does not authenticate it** without an independent pinned expected digest.
 
 **Stop:** first failure, absence of legitimate runtime, changed target commit/source, mismatched oracle/event trace, running beyond time cap, or violating admission. Record correct status and next action in DLE #39. Preserve PR source candidates unmerged until ordinary independent review.
+
+## Source-assisted Julia runtime correction
+
+The first public Agents.jl 7.0.1 experiment failed before any model action: upstream `src/spaces/walk.jl` used an outdated Distributions `@check_args` form. Upstream Agents.jl 7.0.3 changes this to an explicit boundary check (source Git blob `1d969f0b2c46bb52708cdb3b7c299038a1b17841`). The source-locked candidate now uses Agents.jl 7.0.3 on Julia 1.13.4. This correction supersedes the earlier hypothesis that merely downgrading Julia to 1.12.7 would qualify 7.0.1; provider execution remains the gate.
