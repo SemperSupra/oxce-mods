@@ -38,11 +38,12 @@
     "repetition": "4 full process executions per framework on one standard ubuntu-24.04 hosted runner",
     "balanced_order": "deterministic shuffled Latin square, each engine appears once in each ordinal position",
     "order_seed": 20261209,
-    "response_primary": "wall-clock elapsed seconds for the entire process (includes runtime/JIT initialization and serial trace serialization)",
+    "response_primary": "Nanosecond-resolution monotonic elapsed seconds around a fresh process, including wrapper launch/wait overhead, JIT/startup and serial trace serialization",
     "responses_secondary": [
       "user_cpu_seconds",
       "system_cpu_seconds",
-      "peak_resident_set_size_KiB"
+      "peak_resident_set_size_KiB",
+      "gnu_time_wall_hundredth_seconds_as_coarse_crosscheck"
     ],
     "installation": "separate untimed setup; environment package and runtime versions printed",
     "analysis": "report all raw observations, median, q1, q3 and IQR for each framework; no globally valid speed ranking",
@@ -54,7 +55,9 @@
       "zero/negative/nonfinite metrics",
       "unqualified package",
       "timeout",
-      "wrong source/runtime identity"
+      "wrong source/runtime identity",
+      "nonpositive high-resolution elapsed seconds",
+      "incompatible GNU and monotonic wall-clock reports"
     ],
     "negative_controls": [
       "rejected missing cell",
@@ -87,7 +90,8 @@
       "no human playability/fun test",
       "no steady-state throughput or hardware normalization",
       "transitive dependencies not globally pinned",
-      "public hosted runner may have noisy neighbors"
+      "public hosted runner may have noisy neighbors",
+      "Go micro-run smaller than 0.01 sec in prior observed GNU-time sample; monotonic wrapper adds launch overhead"
     ],
     "owning_dle": "Research decision and promotion are governed outside this public candidate"
   }
