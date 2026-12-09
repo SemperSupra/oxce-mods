@@ -33,7 +33,7 @@
   ],
   "parent_source_head": "ab319fcdc441a857dfdfc3d0a2f2e20b96640ed9",
   "platforms": {
-    "agentsjl": "7.0.1 actual runtime pending",
+    "agentsjl": "7.0.3 actual runtime pending",
     "go": "existing accepted R6 source",
     "mesa": "3.5.4 actual R6 CellAgent",
     "netlogo": "7.0.4 actual runtime pending"
