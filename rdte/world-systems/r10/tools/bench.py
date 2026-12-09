@@ -79,6 +79,8 @@ def summarize(rows, rounds=4):
         raise BenchmarkFailure("Incomplete per-engine replication")
     results = {}
     for name in FRAMEWORKS:
+        # Canonical round order keeps receipt summaries independent of input row order.
+        grouped[name].sort(key=lambda row: row["round"])
         results[name] = {}
         for field in ("wall_seconds", "user_seconds", "system_seconds", "peak_rss_kib"):
             values = [row[field] for row in grouped[name]]
