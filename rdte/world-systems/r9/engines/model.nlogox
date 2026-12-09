@@ -36,7 +36,8 @@ to execute-case [ss dd radius ord]
     ]
     create-turtles 1 [set site-id j setxy j 0]
   ]
-  let sequence ifelse-value (ord = "F") [[0 1 2]] [[2 1 0]]
+  let sequence [0 1 2]
+  if ord = "R" [ set sequence [2 1 0] ]
   foreach sequence [ j ->
     ask turtles with [site-id = j] [consume-stock radius]
   ]
@@ -45,8 +46,8 @@ to execute-case [ss dd radius ord]
   let rowid (word (item 0 ss) (item 1 ss) (item 2 ss) "/" (item 0 dd) (item 1 dd) (item 2 dd) "/r" radius "/" ord)
   let evtext ""
   foreach events [ ev ->
-    if evtext != "" [set evtext word evtext ";"]
-    set evtext word evtext ev
+    if evtext != "" [set evtext (word evtext ";")]
+    set evtext (word evtext ev)
   ]
   file-print (word rowid "|" (item 0 served-list) "," (item 1 served-list) "," (item 2 served-list) "|" (item 0 remain-list) "," (item 1 remain-list) "," (item 2 remain-list) "|" evtext)
 end
@@ -58,7 +59,10 @@ to setup
   while [combination < 729] [
     let x combination
     let digits []
-    repeat 6 [set digits lput (x mod 3) digits set x floor (x / 3)]
+    repeat 6 [
+      set digits lput (x mod 3) digits
+      set x floor (x / 3)
+    ]
     let ss (sublist digits 0 3)
     let dd (sublist digits 3 6)
     foreach [0 1 2] [ radius ->
