@@ -15,6 +15,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 FRAMEWORKS = ("go", "mesa", "netlogo", "agents")
@@ -96,16 +97,29 @@ def summarize(rows, rounds=4):
 def process(cmd, cwd, out, err, timing, timeout):
     with out.open("wb") as o, err.open("wb") as e:
         try:
+            start_ns = time.perf_counter_ns()
             completed = subprocess.run(
                 ["/usr/bin/time", "-f", "%e\t%U\t%S\t%M\t%x", "-o", str(timing), *cmd],
                 cwd=str(cwd), stdout=o, stderr=e, timeout=timeout, check=False,
             )
+            elapsed_ns = time.perf_counter_ns() - start_ns
         except subprocess.TimeoutExpired as exc:
             raise BenchmarkFailure("Timeout for " + cmd[0]) from exc
     if completed.returncode:
         last = err.read_text(errors="replace")[-2000:]
         raise BenchmarkFailure(f"Process exited {completed.returncode}: {last}")
-    return parse_time(timing.read_text(encoding="utf-8"))
+    sampled = parse_time(timing.read_text(encoding="utf-8"))
+    # GNU time %e is quantized to hundredths; Go's short model run
+    # legitimately printed 0.00 on the real first provider run. Use the
+    # monotonic wrapper clock for primary wall time and retain GNU's
+    # coarse independent clock separately (not a speed ranking).
+    sampled["gnu_wall_seconds_rounded"] = sampled["wall_seconds"]
+    sampled["wall_seconds"] = elapsed_ns / 1_000_000_000
+    if not math.isfinite(sampled["wall_seconds"]) or sampled["wall_seconds"] <= 0:
+        raise BenchmarkFailure("Invalid high-resolution monotonic elapsed time")
+    if sampled["gnu_wall_seconds_rounded"] > sampled["wall_seconds"] + 0.02:
+        raise BenchmarkFailure("Independent clock contradiction")
+    return sampled
 
 
 def compare(oracle, candidate, receipt, timeout):
