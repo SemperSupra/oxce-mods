@@ -19,7 +19,7 @@ python3 tools/payoff_oracle.py > /tmp/oxce-r7-py-payoffs.json
 python3 tools/compare_payoffs.py /tmp/oxce-r7-go-payoffs.json /tmp/oxce-r7-py-payoffs.json
 ```
 
-Real Mesa 3.5.4 must be installed from the pinned, hash-verified public wheel to run the maintained upstream demonstration. CI performs this in an ephemeral venv on public CPU runners:
+Real Mesa 3.5.4 must be installed from the pinned, hash-verified public wheel to run the maintained upstream demonstration. CI also installs pinned, hash-verified `networkx==3.6.1`, which Mesa declares in its `[network]` extra: official `mesa.examples.__init__` imports a separate alliance example requiring it. The first R7 cloud attempt revealed this missing optional dependency (`ModuleNotFoundError: networkx`); that run is retained as a meaningful environment failure and was not a failure of `PdGrid` mechanics. CI performs the corrected setup in an ephemeral venv on public CPU runners:
 
 ```sh
 python3 -m unittest -v tools.test_mesa_pd_sweep
