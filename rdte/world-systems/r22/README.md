@@ -4,7 +4,7 @@ Public-safe integration under existing World Systems #39. Extends original R17 +
 
 ## Main experiment
 
-Eleven reproducible parameter draws per planet × four admission policies × two FTL maximum-leg ranges × three speeds × two daughter-colony flags × three industrial-maturation policies = **792 paired scenario units**. Every nontrivial scenario is executed on existing R18 Go event engine and independently checked against its Python spherical/event oracle, including ordered launch/arrival/colony records. Exact replay, SHA256 input provenance, zero-route and withheld-planet controls fail closed.
+Eleven reproducible parameter draws per planet × four admission policies × two FTL maximum-leg ranges × three speeds × two daughter-colony flags × three industrial-maturation policies = **1584 paired scenario units**. Every nontrivial scenario is executed on existing R18 Go event engine and independently checked against its Python spherical/event oracle, including ordered launch/arrival/colony records. Exact replay, SHA256 input provenance, zero-route and withheld-planet controls fail closed.
 
 Policies:
 - **unfiltered**: geography-only upper bound (R19 analogue).
@@ -16,6 +16,6 @@ Industrial maturation is either fixed 15/30 years or a declared **global mean su
 
 ## Evidence and limits
 
-R17 coordinates and R21 physical properties are actual public catalog values. The source rows can be inconsistent across publications (PSCompPars). Atmospheres, oxygen, storms, surface water, geology, radiation, available ore, resources, energy infrastructure, ecology and indigenous life are **not observed** and only scenario inputs. The 792 cells are controlled sensitivity analyses; compatible timelines are not real-world forecasts or probabilities. Do not copy data or lore from private repos to public Actions.
+R17 coordinates and R21 physical properties are actual public catalog values. The source rows can be inconsistent across publications (PSCompPars). Atmospheres, oxygen, storms, surface water, geology, radiation, available ore, resources, energy infrastructure, ecology and indigenous life are **not observed** and only scenario inputs. The 1584 cells are controlled sensitivity analyses; compatible timelines are not real-world forecasts or probabilities. Do not copy data or lore from private repos to public Actions.
 
 Use public standard Ubuntu, bounded anonymous NASA TAP GETs, read-only checkout, Go/Python stdlib, short-lived artifacts, no private hosted time. Next upgrade to a more complete nearby stellar catalog including systems with no detected planets and orbitally supported stations; add explicit per-colony industrial capacity and indigenous ecosystem stewardship before canon inference.

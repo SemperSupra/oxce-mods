@@ -38,7 +38,7 @@ jobs:
           cd rdte/world-systems/r22
           python3 ../r17/catalog.py --fetch --targets ../r17/targets.json --out "$RUNNER_TEMP/r22-geometry"
           python3 ../r21/properties.py --fetch --targets ../r17/targets.json --out "$RUNNER_TEMP/r22-properties"
-      - name: Run 792 coupled scenario DOE cells with independent event oracles
+      - name: Run 1584 coupled scenario DOE cells with independent event oracles
         shell: bash
         run: |
           set -euo pipefail
