@@ -30,8 +30,8 @@ jobs:
           PYEOF
           src=$(find "$RUNNER_TEMP/sf-out" -name '*.zip' -exec sha256sum {} + | grep '^d0f28d7a1956741d27bbd9d001a5ccc74292f4096adc86e687fdfc1c3ace5735' | head -1 | awk '{print $2}')
           test -n "$src"
-          cp "$src" mods/assets-stage/signal-frontier-v0.1.0-preview.1.zip
-          cd mods/assets-stage
+          cp "$src" "$GITHUB_WORKSPACE/mods/assets-stage/"signal-frontier-v0.1.0-preview.1.zip
+          cd "$GITHUB_WORKSPACE/mods/assets-stage"
           sha256sum --check --strict SHA256SUMS
           ls -l
       - name: Upload assets to the prerelease
