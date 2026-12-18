@@ -1,0 +1,48 @@
+name: phase5-release-assets
+on:
+  push:
+    branches: [phase5/release-asset-copy]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mods
+      - uses: actions/checkout@v4
+        with:
+          repository: SemperSupra/oxce-mod-studio
+          ref: main
+          path: studio
+      - name: Rebuild game package and stage all three release assets
+        run: |
+          set -euo pipefail
+          go version; node --version
+          cd studio/signal-frontier
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/sf-out"
+          python3 - "$RUNNER_TEMP/sf-out/pipeline-receipt.json" <<'PYEOF'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          assert r["sourceArchiveSHA256"] == "d0f28d7a1956741d27bbd9d001a5ccc74292f4096adc86e687fdfc1c3ace5735", r["sourceArchiveSHA256"]
+          assert r["missionSourceGate"] == "PASS_RUNTIME_UNVERIFIED", r["missionSourceGate"]
+          PYEOF
+          src=$(find "$RUNNER_TEMP/sf-out" -name '*.zip' -exec sha256sum {} + | grep '^d0f28d7a1956741d27bbd9d001a5ccc74292f4096adc86e687fdfc1c3ace5735' | head -1 | awk '{print $2}')
+          test -n "$src"
+          cp "$src" mods/assets-stage/signal-frontier-v0.1.0-preview.1.zip
+          cd mods/assets-stage
+          sha256sum --check --strict SHA256SUMS
+          ls -l
+      - name: Upload assets to the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload signal-frontier-v0.1.0-preview.1 \
+            mods/assets-stage/signal-frontier-v0.1.0-preview.1.zip \
+            mods/assets-stage/signal-frontier-v0.1.0-preview.1-chapter-iv-starters.zip \
+            mods/assets-stage/SHA256SUMS \
+            --repo SemperSupra/oxce-mods
+          gh api repos/SemperSupra/oxce-mods/releases/tags/signal-frontier-v0.1.0-preview.1 \
+            --jq '.assets[] | {name, size, digest}'
