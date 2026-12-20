@@ -27,8 +27,8 @@ jobs:
           git diff --exit-code
           cmake -S . -B "$RUNNER_TEMP/oxce-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEV_BUILD=OFF -DBUILD_PACKAGE=OFF
           cmake --build "$RUNNER_TEMP/oxce-build" --parallel 3 --target openxcom
-          test -x "$RUNNER_TEMP/oxce-build/src/openxcom"
-          sha256sum "$RUNNER_TEMP/oxce-build/src/openxcom"
+          test -x "$RUNNER_TEMP/oxce-build/bin/openxcom"
+          sha256sum "$RUNNER_TEMP/oxce-build/bin/openxcom"
       - name: Load public preview in fresh isolated profile
         run: |
           set -euxo pipefail
@@ -50,7 +50,7 @@ jobs:
               active: true
           EOF
           export SDL_AUDIODRIVER=dummy
-          timeout 100s xvfb-run -a "$RUNNER_TEMP/oxce-build/src/openxcom" -data "$profile/data" -user "$profile/user" -config "$profile/config" >"$profile/launch.log" 2>&1 &
+          timeout 100s xvfb-run -a "$RUNNER_TEMP/oxce-build/bin/openxcom" -data "$profile/data" -user "$profile/user" -config "$profile/config" >"$profile/launch.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 32); do
