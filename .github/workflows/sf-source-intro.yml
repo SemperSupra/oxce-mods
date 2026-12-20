@@ -23,7 +23,34 @@ jobs:
           set -eu
           cd signal-frontier
           go version
-          test "$(git hash-object scripts/qualify-signal-frontier-source.py)" = b82f477f47fc0901f51f148a7c77d7c841e335e0
+          test "$(git hash-object scripts/qualify-signal-frontier-source.py)" = 584b16d9d9fc173e9c8e9c89db376b174a9dee24
+          test "$(git hash-object tests/test_qualify_signal_frontier_source.py)" = f591f8a06ebe325a569c7a1361bbffc83753c4de
+          test "$(git hash-object cmd/sf-master-audit/stock_font_test.go)" = 1594adc00b59c8e06578ea84c0d382519f2467b6
+          go test -count=1 -v -run '^TestSplitPresentationCollections discover -s tests -v
+      - name: Compare repeated game build with independent reconstruction
+        run: |
+          set -eu
+          cd signal-frontier
+          /usr/bin/python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/second"
+          z="$RUNNER_TEMP/second/signal-frontier-source.zip"
+          cmp "$z" "$RUNNER_TEMP/second/signal-frontier-mission-source.zip"
+          /usr/bin/python3 - "$RUNNER_TEMP/second/pipeline-receipt.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          assert d['missionArchiveSHA256'] == d['sourceArchiveSHA256']
+          assert d['missionSourceGate'] == 'PASS_RUNTIME_UNVERIFIED'
+          print("IDENTICAL_STRICT_ARCHIVE", d["missionArchiveSHA256"])
+          PY
+          /usr/bin/python3 -B tests/test_stock_intro.py "$z"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $z" | sha256sum -c
+      - name: Check published Go packages under race detection
+        if: always()
+        run: |
+          set -eu
+          cd signal-frontier
+          go vet ./...
+          go test -race -count=1 -tags visualqa ./...
+ ./cmd/sf-master-audit
           /usr/bin/python3 -B -m unittest discover -s tests -v
       - name: Compare repeated game build with independent reconstruction
         run: |

@@ -38,6 +38,16 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def verify_mission_archive(strict, report):
+    """Bind the strict-stage output to the already recorded source archive."""
+    if not strict.is_file() or strict.is_symlink():
+        raise RuntimeError("mission stage did not produce a regular archive")
+    mission_sha = sha(strict.read_bytes())
+    if mission_sha != report["sourceArchiveSHA256"]:
+        raise RuntimeError("mission archive differs from reproducible source archive")
+    report["missionArchiveSHA256"] = mission_sha
+
+
 def production_source_inputs(repo, names, mod_input):
     """Bind the current explicitly known local generator dependency set.
 
@@ -229,6 +239,8 @@ def main():
         raise RuntimeError("master source audit rejected the assembled archive")
     strict = out / "signal-frontier-mission-source.zip"
     mission = run("stage-mission", stage + ["-out", strict, "-require-mission"], allowed=(0, 1))
+    if mission.returncode == 0:
+        verify_mission_archive(strict, report)
     report["missionSourceGate"] = "PASS_RUNTIME_UNVERIFIED" if mission.returncode == 0 else "BLOCKED"
     if mission.returncode and strict.exists():
         raise RuntimeError("failed mission gate published an archive")

@@ -77,3 +77,36 @@ func TestActualDisplaySelectsStockFont(t *testing.T) {
 		t.Fatal("display must select stock common font")
 	}
 }
+
+func TestSplitPresentationCollections(t *testing.T) {
+	cases := []struct{ name, extra, want string }{
+		{"single", "", ""},
+		{"interfaces", "interfaces: {}\n", ""},
+		{"sprites", "extraSprites: {}\n", ""},
+		{"both", "interfaces: {}\nextraSprites: {}\n", ""},
+		{"duplicate interfaces", "interfaces: {}\ninterfaces: {}\n", "duplicate_ruleset_section: interfaces"},
+		{"duplicate sprites", "extraSprites: {}\nextraSprites: {}\n", "duplicate_ruleset_section: extraSprites"},
+		{"singular items", "items: {}\n", "duplicate_ruleset_section: items"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			extras := map[string][]byte{}
+			if c.extra != "" {
+				extras[mod+"Ruleset/90-collections.rul"] = []byte(c.extra)
+			}
+			r := audit(stockFontFixture("fontName: Font.dat", extras))
+			if r.RealEngine != "NOT_RUN" || r.Gameplay != "NOT_RUN" {
+				t.Fatal(r)
+			}
+			if c.want != "" {
+				if r.Status != "SOURCE_REJECTED" || r.FirstFailure != c.want {
+					t.Fatal(r)
+				}
+				return
+			}
+			if !strings.HasPrefix(r.FirstFailure, "map_binary_or_floor_mismatch:") || !strings.Contains(strings.Join(r.Checks, ","), "nonmission_ruleset_sections_present") {
+				t.Fatal(r)
+			}
+		})
+	}
+}

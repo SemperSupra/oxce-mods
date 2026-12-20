@@ -111,5 +111,37 @@ class SourceBuildEnvironmentTests(unittest.TestCase):
             self.assertFalse((Path(folder) / "new").exists())
 
 
+class MissionArchiveIdentityTests(unittest.TestCase):
+    def test_strict_stage_must_match_previously_recorded_source_digest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            strict = Path(folder) / "strict.zip"
+            digest = qualification.sha(b"original")
+            def check():
+                report = {"sourceArchiveSHA256": digest}
+                qualification.verify_mission_archive(strict, report)
+                return report
+
+            with self.assertRaisesRegex(RuntimeError, "regular archive"):
+                check()
+            strict.mkdir()
+            with self.assertRaisesRegex(RuntimeError, "regular archive"):
+                check()
+            strict.rmdir()
+            strict.write_bytes(b"changed")
+            with self.assertRaisesRegex(RuntimeError, "differs"):
+                check()
+            strict.write_bytes(b"original")
+            self.assertEqual(check()["missionArchiveSHA256"], digest)
+            strict.unlink()
+            target = Path(folder) / "target.zip"
+            target.write_bytes(b"original")
+            try:
+                strict.symlink_to(target)
+            except OSError:
+                return
+            with self.assertRaisesRegex(RuntimeError, "regular archive"):
+                check()
+
+
 if __name__ == "__main__":
     unittest.main()
