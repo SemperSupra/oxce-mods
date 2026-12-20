@@ -1,0 +1,62 @@
+name: Signal Frontier stock intro experiment
+on:
+  push:
+    branches: [rdte/sf-default-intro-20261220]
+    paths: ['.github/workflows/sf-stock-intro.yml', 'experiments/stock-intro/**']
+permissions: {}
+jobs:
+  fresh-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Fetch this public experiment and verify starting inputs
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "934a97a588280f72414c7b253a0e4d93567415d2bfb60406cec09c05fb043bbe  signal-frontier/user/mods/signal-frontier/Ruleset/11-display.rul" | sha256sum -c
+          echo "68d5af5b29364d92a29254f65c15ca1f5796fabcd805c91209aea038d0145f49  signal-frontier/user/mods/signal-frontier/Language/en-US.yml" | sha256sum -c
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 --max-time 120 https://github.com/SemperSupra/oxce-mods/releases/download/signal-frontier-v0.1.0-preview.1/signal-frontier-v0.1.0-preview.1.zip -o preview.zip
+          echo 'd0f28d7a1956741d27bbd9d001a5ccc74292f4096adc86e687fdfc1c3ace5735  preview.zip' | sha256sum -c
+          curl -fsSL --retry 2 --max-time 40 https://raw.githubusercontent.com/SemperSupra/oxce-mods/ff6b7d9e38f37de469f890743730dfe3f889e908/experiments/mpss-r7/startup.awk -o startup.awk
+          echo '81ef439761c7e6e44d21084e0ed199b06aa24371417d022df2cd038070a997f3  startup.awk' | sha256sum -c
+      - name: Rebuild original game and compare package
+        run: |
+          set -euo pipefail
+          cd signal-frontier
+          go version
+          node --version
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build" || { tail -n 25 "$RUNNER_TEMP"/build/logs/* || true; exit 1; }
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+      - name: Install documented upstream build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev zlib1g-dev libgl-dev xvfb xauth ninja-build xdotool scrot python3-pil python3-yaml
+      - name: Build unmodified pinned stock OXCE
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/oxce-src"
+          cd "$RUNNER_TEMP/oxce-src"
+          git init -q
+          git fetch --depth 1 https://github.com/MeridianOXC/OpenXcom.git 668880bb756852f0734cfe92e438e400080a2f4d
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          git diff --exit-code
+          cmake -S . -B "$RUNNER_TEMP/oxce-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEV_BUILD=OFF -DBUILD_PACKAGE=OFF
+          cmake --build "$RUNNER_TEMP/oxce-build" --parallel 3 --target openxcom
+          test -x "$RUNNER_TEMP/oxce-build/bin/openxcom"
+          sha256sum "$RUNNER_TEMP/oxce-build/bin/openxcom"
+      - name: Check preview failure and both menu paths
+        run: |
+          set -euo pipefail
+          timeout -k 5s 160s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -u experiments/stock-intro/native.py
+      - name: Public source package tests
+        if: always()
+        run: |
+          cd signal-frontier
+          go test ./...
+          go vet ./...
