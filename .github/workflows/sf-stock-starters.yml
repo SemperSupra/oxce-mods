@@ -1,0 +1,53 @@
+name: Signal Frontier Chapter IV cold reload
+on:
+  push:
+    branches: [rdte/sf-default-intro-20261220]
+    paths: ['.github/workflows/sf-stock-starters.yml', 'experiments/stock-starters/**']
+permissions: {}
+jobs:
+  save-reload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Fetch this public experiment and verify starting inputs
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 --max-time 120 https://github.com/SemperSupra/oxce-mods/releases/download/signal-frontier-v0.1.0-preview.1/signal-frontier-v0.1.0-preview.1-chapter-iv-starters.zip -o starters.zip
+          echo 'acd1be16f64d385974577590552aed4413b77a3478a070a4f6e547542791478e  starters.zip' | sha256sum -c
+      - name: Rebuild original game and compare package
+        run: |
+          set -euo pipefail
+          cd signal-frontier
+          go version
+          node --version
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build" || { tail -n 25 "$RUNNER_TEMP"/build/logs/* || true; exit 1; }
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
+      - name: Install documented upstream build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev zlib1g-dev libgl-dev xvfb xauth ninja-build xdotool scrot python3-pil python3-yaml
+      - name: Build unmodified pinned stock OXCE
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/oxce-src"
+          cd "$RUNNER_TEMP/oxce-src"
+          git init -q
+          git fetch --depth 1 https://github.com/MeridianOXC/OpenXcom.git 668880bb756852f0734cfe92e438e400080a2f4d
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          git diff --exit-code
+          cmake -S . -B "$RUNNER_TEMP/oxce-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEV_BUILD=OFF -DBUILD_PACKAGE=OFF
+          cmake --build "$RUNNER_TEMP/oxce-build" --parallel 3 --target openxcom
+          test -x "$RUNNER_TEMP/oxce-build/bin/openxcom"
+          sha256sum "$RUNNER_TEMP/oxce-build/bin/openxcom"
+      - name: Open each starter, F5, then reopen that save in another fresh profile
+        run: |
+          set -euo pipefail
+          timeout -k 5s 260s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-starters/reload.py
