@@ -1,0 +1,13 @@
+{
+  "name": "OXCE mod authoring",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "openxcom.ruleset-tools",
+        "redhat.vscode-yaml"
+      ]
+    }
+  },
+  "postAttachCommand": "bash .devcontainer/install-oxce-studio.sh"
+}
