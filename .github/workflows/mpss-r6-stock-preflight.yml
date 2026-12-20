@@ -1,0 +1,67 @@
+name: MPSS stock native venue preflight R6
+on:
+  push:
+    branches: [rdte/mpss-r6-public-fixture]
+    paths: ['.github/workflows/mpss-r6-stock-preflight.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  public-stock-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Install documented upstream build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev zlib1g-dev libgl-dev xvfb xauth ninja-build
+      - name: Build unmodified pinned stock OXCE
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/oxce-src"
+          cd "$RUNNER_TEMP/oxce-src"
+          git init -q
+          git fetch --depth 1 https://github.com/MeridianOXC/OpenXcom.git 668880bb756852f0734cfe92e438e400080a2f4d
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          git diff --exit-code
+          cmake -S . -B "$RUNNER_TEMP/oxce-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEV_BUILD=OFF -DBUILD_PACKAGE=OFF
+          cmake --build "$RUNNER_TEMP/oxce-build" --parallel 3 --target openxcom
+          test -x "$RUNNER_TEMP/oxce-build/src/openxcom"
+          sha256sum "$RUNNER_TEMP/oxce-build/src/openxcom"
+      - name: Load public preview in fresh isolated profile
+        run: |
+          set -euxo pipefail
+          profile="$RUNNER_TEMP/stock-profile"
+          mkdir -p "$profile/config"
+          url=https://github.com/SemperSupra/oxce-mods/releases/download/signal-frontier-v0.1.0-preview.1/signal-frontier-v0.1.0-preview.1.zip
+          curl -fsSL --retry 2 --max-time 120 "$url" -o "$RUNNER_TEMP/preview.zip"
+          echo "d0f28d7a1956741d27bbd9d001a5ccc74292f4096adc86e687fdfc1c3ace5735  $RUNNER_TEMP/preview.zip" | sha256sum -c
+          python3 -m zipfile -e "$RUNNER_TEMP/preview.zip" "$profile"
+          test -d "$profile/user/mods/signal-frontier"
+          cp -a "$RUNNER_TEMP/oxce-src/bin/common" "$RUNNER_TEMP/oxce-src/bin/standard" "$profile/data/"
+          cat > "$profile/config/options.cfg" <<'EOF'
+          options:
+            fullscreen: false
+            musicVolume: 0
+            soundVolume: 0
+          mods:
+            - id: signal-frontier
+              active: true
+          EOF
+          export SDL_AUDIODRIVER=dummy
+          timeout 100s xvfb-run -a "$RUNNER_TEMP/oxce-build/src/openxcom" -data "$profile/data" -user "$profile/user" -config "$profile/config" >"$profile/launch.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 32); do
+            find "$profile" -name '*.log' -type f -print0 | xargs -0 cat > "$RUNNER_TEMP/stock-observed.log"
+            if grep -Fq 'OpenXcom started successfully!' "$RUNNER_TEMP/stock-observed.log" && grep -Fq -- '- signal-frontier v' "$RUNNER_TEMP/stock-observed.log"; then
+              grep -E 'Active mods:|signal-frontier v|Data loaded successfully|OpenXcom started successfully' "$RUNNER_TEMP/stock-observed.log"
+              echo 'STOCK_NATIVE_STARTUP_ONLY; new sensory gameplay NOT_RUN'
+              exit 0
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 3
+          done
+          tail -n 100 "$RUNNER_TEMP/stock-observed.log"
+          exit 1
