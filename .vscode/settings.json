@@ -1,0 +1,6 @@
+{
+  "files.associations": {
+    "*.rul": "yaml"
+  },
+  "openxcom.ruleset.validator": "oxce"
+}
