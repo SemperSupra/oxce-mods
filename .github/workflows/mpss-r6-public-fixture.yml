@@ -1,0 +1,153 @@
+name: MPSS synthetic free-tier evidence R6
+on:
+  push:
+    branches: [rdte/mpss-r6-public-fixture]
+    paths: ['.github/workflows/mpss-r6-public-fixture.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  observation-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Replay synthetic observation contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          cat > /tmp/observation.cjs <<'EOF'
+          const a=require('node:assert/strict'), crypto=require('node:crypto');
+          const rows=[];
+          for(const capability of [false,true]) for(const channel of ['normal','extra'])
+          for(const research of [false,true]) for(const audio of [false,true]){
+            const detected=channel==='normal'||capability;
+            const meaning=detected&&research;
+            const knowledge=detected?{cue:'signal',meaning:meaning?'decoded':null}:null;
+            const presentation=knowledge?{caption:meaning?'decoded':'unidentified',sound:audio?'signal':null}:null;
+            rows.push({capability,channel,research,audio,knowledge,presentation});
+          }
+          const expected=['signal','decoded','none','none','signal','decoded','signal','decoded'];
+          if(process.env.MUTATE==='1')expected[0]='none';
+          const counts={none:0,signal:0,decoded:0};
+          for(const [i,r] of rows.entries()){
+            const e=expected[Math.floor(i/2)];
+            const actual=!r.knowledge?'none':r.knowledge.meaning?'decoded':'signal';
+            a.equal(actual,e);
+            a.equal(r.presentation?.caption??null,e==='none'?null:e==='decoded'?'decoded':'unidentified');
+            a.equal(r.presentation?.sound??null,r.audio&&e!=='none'?'signal':null);
+            if(i%2===1)a.deepEqual(r.knowledge,rows[i-1].knowledge);
+            counts[actual]++;
+          }
+          a.deepEqual(counts,{none:4,signal:6,decoded:6});
+          const sha256=crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+          a.equal(sha256,'287b6bca777006b1364ea2163fabd5cbc3617251e6fc509877c0c08691ab72f5');
+          console.log(JSON.stringify({cells:rows.length,counts,sha256}));
+          EOF
+          node /tmp/observation.cjs | tee /tmp/a
+          node /tmp/observation.cjs | tee /tmp/b
+          cmp /tmp/a /tmp/b
+          if MUTATE=1 node /tmp/observation.cjs > /tmp/negative 2>&1; then exit 1; fi
+          grep -F 'AssertionError' /tmp/negative
+  original-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create and independently measure original abstract media
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          cat > /tmp/fixture.py <<'EOF'
+          import copy, hashlib, json, pathlib, struct, sys, wave
+          
+          root=pathlib.Path(sys.argv[1])
+          root.mkdir(parents=True, exist_ok=False)
+          rate=16000
+          pcm=[]
+          for i in range(rate):
+              active=2000<=i<7000 or 9000<=i<14000
+              t=i%64
+              pcm.append((256*t-4096 if t<32 else 12288-256*t)*2 if active else 0)
+          with wave.open(str(root/'signal.wav'),'wb') as w:
+              w.setparams((1,2,rate,0,'NONE','not compressed'))
+              w.writeframes(struct.pack('<16000h',*pcm))
+          pixels=bytearray()
+          for y in range(64):
+              for x in range(64):
+                  r2=(2*x-63)**2+(2*y-63)**2
+                  on=28**2<=r2<=44**2 or (abs(2*x-63)<=1 and abs(2*y-63)<=9)
+                  pixels.extend((220,230,240) if on else (18,26,38))
+          (root/'signal.ppm').write_bytes(b'P6\n64 64\n255\n'+pixels)
+          def digest(p):
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+          labels={"en":"Unidentified signal","de":"Nicht identifiziertes Signal","th":"สัญญาณที่ไม่ทราบชนิด"}
+          m={'cue':'fixture.signal.unidentified','disclosure':'detected_only',
+             'caption_key':'fixture.signal.unidentified','captions':labels,
+             'provenance':'original synthetic integer arithmetic; no input assets',
+             'asset_status':'fixture_only',
+             'audio':{'file':'signal.wav','sha256':digest(root/'signal.wav')},
+             'image':{'file':'signal.ppm','sha256':digest(root/'signal.ppm')}}
+          (root/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          def verify(v):
+              assert (v['cue'],v['caption_key'],v['disclosure'])==('fixture.signal.unidentified','fixture.signal.unidentified','detected_only')
+              assert set(v['captions'])=={'en','de','th'} and all(v['captions'].values())
+              for key in ('audio','image'):
+                  a=v[key]; assert a['file'] in ('signal.wav','signal.ppm')
+                  p=root/a['file'];assert p.is_file() and digest(p)==a['sha256']
+              with wave.open(str(root/v['audio']['file']),'rb') as w:
+                  assert (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getnframes())==(1,2,16000,16000)
+                  s=struct.unpack('<16000h',w.readframes(16000))
+              assert max(map(abs,s))==8192
+              assert all(x==0 for x in s[:2000]+s[7000:9000]+s[14000:])
+              assert any(s[2000:7000]) and any(s[9000:14000])
+              img=(root/v['image']['file']).read_bytes()
+              assert img.startswith(b'P6\n64 64\n255\n') and len(img)==len(b'P6\n64 64\n255\n')+64*64*3
+              assert len(set(img[len(b'P6\n64 64\n255\n'):]))==6
+              return {'samples':len(s),'duration_ms':1000,'peak_int16':8192,'silence_sections_ms':[125,125,125]}
+          observed=verify(json.loads((root/'manifest.json').read_text(encoding='utf-8')))
+          for negative in ('caption_mismatch','missing_audio'):
+              bad=copy.deepcopy(m)
+              if negative=='caption_mismatch': bad['caption_key']='fixture.signal.decoded'
+              else: del bad['audio']
+              try: verify(bad)
+              except (AssertionError, KeyError): continue
+              raise RuntimeError(f'negative unexpectedly passed: {negative}')
+          print(json.dumps({'measurements':observed,'negative_controls':2,
+              'hashes':{p.name:digest(p) for p in sorted(root.iterdir())}}, sort_keys=True))
+          EOF
+          python3 /tmp/fixture.py /tmp/fixture-a | tee /tmp/a
+          python3 /tmp/fixture.py /tmp/fixture-b | tee /tmp/b
+          cmp /tmp/a /tmp/b
+          diff -r /tmp/fixture-a /tmp/fixture-b
+          echo 'd4e4227905d6e508833fa0358add340fb0777f6ab13388160ca1f6c5ddece716  /tmp/fixture-a/signal.wav' | sha256sum -c
+          echo '263db0876bf896f4811cded9238995ade460a49ab1d5d38485d89d888abb54c8  /tmp/fixture-a/signal.ppm' | sha256sum -c
+          if command -v ffmpeg >/dev/null; then
+            ffmpeg -hide_banner -i /tmp/fixture-a/signal.wav -af silencedetect=n=-50dB:d=0.1,volumedetect -f null - 2>&1 | tee /tmp/audio-analysis
+            grep -F 'max_volume:' /tmp/audio-analysis
+            test "$(grep -c 'silence_end:' /tmp/audio-analysis)" -eq 3
+          else
+            echo 'FFmpeg secondary measurement NOT_RUN; stdlib checks passed'
+          fi
+  stock-source-identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public pinned stock engine source witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/MeridianOXC/OpenXcom/668880bb756852f0734cfe92e438e400080a2f4d
+          while read -r expected path; do
+            curl -fsSL --retry 2 --max-time 40 "$base/$path" -o /tmp/witness
+            actual=$(git hash-object /tmp/witness)
+            test "$actual" = "$expected"
+            printf '%s %s\n' "$actual" "$path"
+          done <<'EOF'
+          9aef3ad7f391cd349a9830f25d8496bf50cf495e src/Menu/CutsceneState.cpp
+          e2d38c7df40d2258898e7e57f404984bae21ad21 src/Engine/Sound.cpp
+          4579b7b782bfc6e3081ed5f511ff1d86dd28addb src/Battlescape/Map.cpp
+          f1aef97f4aa8985b7966abf4994a37854ccda4df src/Battlescape/TileEngine.cpp
+          4514ba864ccb52d75cf6480c3c0801ce5a461057 src/Mod/RuleResearch.cpp
+          5b4ea2d66c1e7dfe411a8c89531f044e12405979 src/Geoscape/GeoscapeState.cpp
+          EOF
+          echo 'SOURCE_IDENTITY_ONLY; runtime NOT_RUN'
