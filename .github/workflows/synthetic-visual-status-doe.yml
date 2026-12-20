@@ -1,0 +1,113 @@
+name: Synthetic visual status DOE
+on:
+  push:
+    branches:
+      - rdte/synthetic-visual-status-doe-20261220
+    paths:
+      - .github/workflows/synthetic-visual-status-doe.yml
+permissions: {}
+jobs:
+  reproducible:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run original synthetic glyph experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > experiment.py <<'PY'
+          #!/usr/bin/env python3
+          """Synthetic UI status icon DOE. No game assets, runtime, or gameplay measurements."""
+          import csv
+          import itertools
+          import sys
+          import unittest
+          THEMES = {
+              'slate': ((32,48,56),(45,68,70),(68,52,54)),
+              'copper': ((130,96,72),(130,120,72),(160,91,70)),
+              'frost': ((212,225,230),(183,220,218),(220,206,196)),
+          }
+          BLACK, WHITE = (0,0,0),(255,255,255)
+          N = 9
+          PLUS = ('00100','00100','11111','00100','00100')
+          CROSS = ('10001','01010','00100','01010','10001')
+          GRID = tuple(itertools.product(range(N), repeat=2))
+          
+          def luminance(color):
+              def linear(channel):
+                  x=channel/255
+                  return x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4
+              return sum(k*linear(c) for k,c in zip((.2126,.7152,.0722), color))
+          
+          def contrast(a,b):
+              l,h=sorted((luminance(a),luminance(b)))
+              return (h+.05)/(l+.05)
+          
+          def strongest(bg):
+              return max((BLACK,WHITE),key=lambda c:contrast(c,bg))
+          
+          def shape(pattern):
+              return {(y+2,x+2) for y,row in enumerate(pattern) for x,v in enumerate(row) if v=='1'}
+          
+          def render(mask,bg,fill,edge,outline):
+              enlarged={(y+dy,x+dx) for y,x in mask for dy,dx in itertools.product((-1,0,1),repeat=2)} if outline else set()
+              return {(y,x):fill if (y,x) in mask else edge if (y,x) in enlarged else bg for y,x in GRID}
+          
+          def visible(pixels,bg):
+              return {p for p,c in pixels.items() if contrast(c,bg)>=3}
+          
+          def distance(a,b):
+              return len(a^b)/len(a|b) if a|b else 0
+          
+          def clipped(mask):
+              return any(y in (0,N-1) or x in (0,N-1) for y,x in mask)
+          
+          def cases():
+              for (theme,(bg,near_ready,near_service)),adaptive,distinct,outline in itertools.product(THEMES.items(),(False,True),(False,True),(False,True)):
+                  ready,service=(strongest(bg),)*2 if adaptive else (near_ready,near_service)
+                  a=visible(render(shape(PLUS),bg,ready,strongest(bg),outline),bg)
+                  b=visible(render(shape(CROSS if distinct else PLUS),bg,service,strongest(bg),outline),bg)
+                  d=distance(a,b)
+                  clip=clipped(a|b)
+                  # Exploratory diagnostic thresholds; not an accessibility or UX conformance claim.
+                  passed=len(a)>=9 and len(b)>=9 and d>=.35 and not clip
+                  yield (theme,'adaptive' if adaptive else 'near','distinct' if distinct else 'same','on' if outline else 'off',f'{contrast(ready,bg):.3f}',f'{contrast(service,bg):.3f}',len(a),len(b),f'{d:.3f}',str(clip).lower(),str(passed).lower())
+          
+          def main():
+              w=csv.writer(sys.stdout,lineterminator='\n')
+              w.writerow(('theme','fill','shape_cue','outline','ready_fill_contrast','service_fill_contrast','ready_visible_pixels','service_visible_pixels','visible_mask_jaccard_distance','clipped','diagnostic_pass'))
+              w.writerows(cases())
+          
+          class Controls(unittest.TestCase):
+              def test_known_contrast(self):
+                  self.assertAlmostEqual(contrast(BLACK,WHITE),21)
+                  self.assertEqual(contrast((32,48,56),(32,48,56)),1)
+              def test_masks(self):
+                  p,c=shape(PLUS),shape(CROSS)
+                  self.assertEqual(len(p),9); self.assertEqual(len(c),9)
+                  self.assertEqual(distance(p,p),0); self.assertEqual(distance(set(),set()),0)
+                  self.assertAlmostEqual(distance(p,c),16/17)
+                  self.assertFalse(clipped(c)); self.assertTrue(clipped({(1,0)}))
+              def test_theme_controls(self):
+                  for theme,(bg,near_ready,_) in THEMES.items():
+                      with self.subTest(theme=theme):
+                          a=shape(PLUS);edge=strongest(bg)
+                          self.assertEqual(len(visible(render(a,bg,near_ready,edge,False),bg)),0)
+                          self.assertGreaterEqual(len(visible(render(a,bg,near_ready,edge,True),bg)),9)
+                          self.assertEqual(len(visible(render(a,bg,edge,edge,False),bg)),9)
+              def test_factorial(self):
+                  rows=list(cases()); self.assertEqual(len(rows),24)
+                  self.assertTrue(all(r[-1]=='false' for r in rows if r[2]=='same'))
+                  self.assertEqual(sum(r[-1]=='true' for r in rows),9)
+          
+          if __name__=='__main__':
+              if '--test' in sys.argv: unittest.main(argv=[sys.argv[0]],verbosity=2)
+              else: main()
+          PY
+          echo 'a494e61f33ea784b5baf9fafdc41fe9416046dcf2c264600229bb73be1bfc2c1  experiment.py' | sha256sum -c
+          python3 experiment.py --test
+          python3 experiment.py > results.csv
+          python3 experiment.py > repeat.csv
+          cmp results.csv repeat.csv
+          echo '05ad4cc09849fbccf3cc01a0280c078446fe843e057fc7b125190005a4e7867c  results.csv' | sha256sum -c
+          cat results.csv
