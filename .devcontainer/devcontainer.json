@@ -4,7 +4,6 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "openxcom.ruleset-tools",
         "redhat.vscode-yaml"
       ]
     }
