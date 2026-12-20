@@ -1,0 +1,6 @@
+{
+  "recommendations": [
+    "openxcom.ruleset-tools",
+    "redhat.vscode-yaml"
+  ]
+}
