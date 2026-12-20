@@ -49,16 +49,25 @@ NOT_RUN / not claimed: complete campaign qualification, native Linux/Windows
 execution on these exact bytes, independently driven tactical play, balance,
 audio acceptance, and assistive-technology / human acceptance.
 
+## Edit Signal Frontier in the browser
+
+[Open the editable ruleset in github.dev](https://github.dev/SemperSupra/oxce-mods/blob/main/signal-frontier/user/mods/signal-frontier/Ruleset/10-core.rul).
+
+The mod root is [signal-frontier/user/mods/signal-frontier](signal-frontier/user/mods/signal-frontier/).
+Accept the workspace's Ruleset Tools and YAML recommendations when prompted.
+For automatic installation of the experimental Studio VSIX, use Codespaces.
+See [editor setup](docs/EDITOR-SETUP.md) and [source provenance](docs/SIGNAL-FRONTIER-WORKSPACE.md).
+
 ## Source
 
-The corresponding game source is the positively selected 116-file snapshot
-in the Studio repository:
-https://github.com/SemperSupra/oxce-mod-studio/tree/main/signal-frontier
-(hash-pinned by
-https://github.com/SemperSupra/oxce-mod-studio/blob/main/signal-frontier.snapshot.json),
-built by the public source-build pipeline in that repository. The canonical
-development repository is private; the snapshot is the public source of
-record for this preview.
+The editable tree is a verified copy of the public Studio snapshot at
+`290b1266b8c30ec831336127b417362ca1abf977`. Its original file hashes are in
+[the baseline manifest](provenance/signal-frontier-studio-baseline.json).
+The [Studio source](https://github.com/SemperSupra/oxce-mod-studio/tree/290b1266b8c30ec831336127b417362ca1abf977/signal-frontier)
+and its [snapshot manifest](https://github.com/SemperSupra/oxce-mod-studio/blob/290b1266b8c30ec831336127b417362ca1abf977/signal-frontier.snapshot.json)
+identify the published baseline. Changes here remain on this repository's
+branch until separately reconciled with the canonical development source.
+Release downloads remain fixed at their published checksums.
 
 ## Licenses
 
