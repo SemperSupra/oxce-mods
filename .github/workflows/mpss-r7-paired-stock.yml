@@ -1,4 +1,4 @@
-name: MPSS R7 paired native startup
+name: MPSS R8 paired native startup (intro disabled profile)
 on:
   push:
     branches: [rdte/mpss-r6-public-fixture]
@@ -63,6 +63,7 @@ jobs:
             cat > "$profile/config/options.cfg" <<'EOF'
           options:
             fullscreen: false
+            playIntro: false
             musicVolume: 0
             soundVolume: 0
           mods:
@@ -93,11 +94,19 @@ jobs:
                 exit 4
               fi
               if [ -f "$log" ] && awk -F "$(printf '\t')" -v require_companion="$mode" -f "$RUNNER_TEMP/startup.awk" "$log" && kill -0 "$pid" 2>/dev/null; then
+                # Startup is logged before the intro transition. Require a sustained clean window.
+                sleep 12
+                if ! kill -0 "$pid" 2>/dev/null || ! awk -F "$(printf '\t')" -v require_companion="$mode" -f "$RUNNER_TEMP/startup.awk" "$log"; then
+                  echo "POST_START_FAILURE mode=$mode"
+                  cat "$log"
+                  cat "$profile/launch.log"
+                  exit 5
+                fi
                 echo "BEGIN_SINGLE_STOCK_LOG mode=$mode"
                 sha256sum "$log"
                 cat "$log"
                 echo "END_SINGLE_STOCK_LOG mode=$mode"
-                echo "STRICT_STOCK_STARTUP_ONLY mode=$mode; sensory gameplay and audio NOT_RUN"
+                echo "STRICT_STOCK_STARTUP_ONLY mode=$mode; explicit playIntro=false, 12s dwell; default intro and sensory gameplay and audio NOT_QUALIFIED"
                 exit 0
               fi
               sleep 3
