@@ -1,0 +1,55 @@
+name: MPSS R7 original companion generator
+on:
+  push:
+    branches: [rdte/mpss-r6-public-fixture]
+    paths: ['.github/workflows/mpss-r7-companion.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Replay public original source in isolated directory
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 --max-time 40 https://raw.githubusercontent.com/SemperSupra/oxce-mods/8da76acdada8e15d6b6832703068e25e9c9e5cc2/experiments/mpss-r7/generate.py -o generate.py
+          echo 'd142332d82ef8cce2f0860c8d61eeb22b7836c4968c253f55170bc04cbbd717e  generate.py' | sha256sum -c
+          python3 --version
+          python3 generate.py a
+          python3 generate.py b
+          diff -rq a b
+          if python3 generate.py a >/tmp/negative 2>&1; then exit 1; fi
+          grep -F 'FileExistsError' /tmp/negative
+          python3 - <<'PY'
+          import hashlib, json, zipfile, struct, zlib, wave, io
+          from pathlib import Path
+          m=json.loads(Path('a/manifest.json').read_text())
+          p='user/mods/mpss-fixture/'
+          assert m['status']=='synthetic_candidate_native_not_run'
+          with zipfile.ZipFile('a/mpss-fixture.zip') as z:
+              assert len(z.namelist())==5 and all(n.startswith(p) for n in z.namelist())
+              def sha(b):return hashlib.sha256(b).hexdigest()
+              assert sha(z.read(p+'Ruleset/mpss-fixture.rul'))=='e43ca6b8708cc640d698cbff975fbc5d9fa60023a6c085d193ec96a37513e79e'
+              with wave.open(io.BytesIO(z.read(p+'SOUND/mpss_fixture_signal.wav'))) as f:
+                  assert (f.getframerate(),f.getnframes(),f.getsampwidth(),f.getnchannels())==(16000,16000,2,1)
+              png=z.read(p+'multiplayer/mpss-fixture-signal.png')
+              assert png[:8]==b'\x89PNG\r\n\x1a\n'
+              off=8; chunks={}
+              while off<len(png):
+                  n=struct.unpack_from('>I',png,off)[0];kind=png[off+4:off+8];v=png[off+8:off+8+n]
+                  assert struct.unpack_from('>I',png,off+8+n)[0]==zlib.crc32(kind+v)&0xffffffff
+                  chunks[kind]=v;off+=12+n
+              assert struct.unpack('>IIBBBBB',chunks[b'IHDR'])==(320,200,8,3,0,0,0)
+              raw=zlib.decompress(chunks[b'IDAT']);assert len(raw)==321*200
+              assert all(raw[i]==0 for i in range(0,len(raw),321))
+              pixels=b''.join(raw[i+1:i+321] for i in range(0,len(raw),321))
+              pal=chunks[b'PLTE'];assert set(pixels)=={0,16} and not any(pixels[144*320:])
+              assert sha(b''.join(pal[3*x:3*x+3] for x in pixels))=='8ae686a8f0ab3647e2c604ecaf9ce0a553a8621964706d5971cc59842f94f698'
+          digest=sha(Path('a/mpss-fixture.zip').read_bytes())
+          print('PACKAGE_SHA256',digest)
+          assert digest=='d403062a1c096d1000082ded674a33c11eadac853f661b97453cffac40a7cff3'
+          print('COMPANION_PACKAGE_ONLY byte identity and independent decoded media PASS; native NOT_RUN')
+          PY
