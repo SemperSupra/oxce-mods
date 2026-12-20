@@ -1,0 +1,42 @@
+name: Signal Frontier source and packaging controls
+on:
+  push:
+    branches: [rdte/sf-default-intro-20261220]
+    paths: ['.github/workflows/sf-source-intro.yml']
+permissions: {}
+jobs:
+  source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch public source at run commit
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-yaml python3-pil
+      - name: Exercise the real Go compiler and opening controls
+        run: |
+          set -eu
+          cd signal-frontier
+          go version
+          test "$(git hash-object scripts/qualify-signal-frontier-source.py)" = b82f477f47fc0901f51f148a7c77d7c841e335e0
+          /usr/bin/python3 -B -m unittest discover -s tests -v
+      - name: Compare repeated game build with independent reconstruction
+        run: |
+          set -eu
+          cd signal-frontier
+          /usr/bin/python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/second"
+          z="$RUNNER_TEMP/second/signal-frontier-source.zip"
+          /usr/bin/python3 -B tests/test_stock_intro.py "$z"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $z" | sha256sum -c
+      - name: Check published Go packages under race detection
+        if: always()
+        run: |
+          set -eu
+          cd signal-frontier
+          go vet ./...
+          go test -race -count=1 -tags visualqa ./...
