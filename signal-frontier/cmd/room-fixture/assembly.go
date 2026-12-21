@@ -15,6 +15,8 @@ import (
 )
 
 const mcdRecordSize=62
+// Stock OXCE Pathfinding::INVALID_MOVE_COST marks a blocked tile part.
+const solidWallMovementCost=255
 const terrainSpriteWidth=32
 const terrainSpriteHeight=40
 var roomSourceKinds=[]string{"blank","floor","north-wall","west-wall","door-north","half-cover","solid-cover"}
@@ -60,8 +62,8 @@ func roomMCD(baseTemplateCount int)([]byte,error){
   entry[42]=8
   switch id{
   case 1:entry[53]=0;entry[59]=1 // Stock OXCE START_POINT: walkable floor spawn precondition
-  case 2:entry[53]=2;entry[31]=1;entry[33]=1
-  case 3:entry[53]=1;entry[31]=1;entry[33]=1
+  case 2:entry[53]=2;entry[31]=1;entry[33]=1;entry[39],entry[40],entry[41]=solidWallMovementCost,solidWallMovementCost,solidWallMovementCost
+  case 3:entry[53]=1;entry[31]=1;entry[33]=1;entry[39],entry[40],entry[41]=solidWallMovementCost,solidWallMovementCost,solidWallMovementCost
   case 4:entry[53]=2;entry[31]=1;entry[33]=1;entry[35]=1
   case 5,6:entry[53]=3;entry[31]=1
   }
@@ -99,6 +101,14 @@ func validateRoomBinary(mp,mcd,loft []byte,baseCount int)error{
   entry:=mcd[id*mcdRecordSize:(id+1)*mcdRecordSize]
   if entry[53]!=0||entry[39]!=4{return fmt.Errorf("invalid walkable floor %d",id)}
   if id==fieldFloor && entry[59]!=0 || id>=deckFloor && entry[59]!=1{return fmt.Errorf("wrong extraction marker on floor %d",id)}
+ }
+ // Both original and extraction-panel walls are referenced by saved battles.
+ // Block walking, sliding and flying across an intact solid wall; door and
+ // cover costs remain unchanged.
+ for _,id:=range []int{2,3,northPanel,westPanel}{
+  for offset:=39;offset<=41;offset++{
+   if mcd[id*mcdRecordSize+offset]!=solidWallMovementCost{return fmt.Errorf("solid wall %d movement cost byte %d is not blocked",id,offset)}
+  }
  }
  if int(mcd[4*mcdRecordSize+35])!=1{return errors.New("door flag missing")}
  if mp[3+4*(3*width+3)+3]!=5||mp[3+4*(6*width+6)+3]!=6{return errors.New("cover object placement missing")}
