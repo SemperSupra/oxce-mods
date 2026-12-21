@@ -1,7 +1,7 @@
 name: Signal Frontier stock native campaign opening sighting
 on:
   push:
-    branches: [rdte/sf-campaign-opening-20261221]
+    branches: [rdte/sf-campaign-opening-fine-time-20261221]
     paths: ['.github/workflows/sf-campaign-opening.yml']
 permissions: {}
 jobs:
