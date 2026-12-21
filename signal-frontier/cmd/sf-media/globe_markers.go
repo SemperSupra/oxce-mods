@@ -31,7 +31,15 @@ func globeMarkersPNG() []byte {
 		for y, bits := range rows {
 			for x := 0; x < 3; x++ {
 				if bits&(1<<uint(2-x)) != 0 {
-					im.SetColorIndex(frame*3+x, y, colors[frame])
+					ink := colors[frame]
+					// The three contact states and mission site retain their
+					// 3x3 silhouettes and majority threat/caution color. One
+					// existing pixel is an ivory luminance anchor, not an
+					// extra pixel; both anchor blink shades stay in bank 1.
+					if (frame == 2 && x == 1 && y == 0) || (frame >= 3 && frame <= 5 && x == 1 && y == 1) {
+						ink = 0x10
+					}
+					im.SetColorIndex(frame*3+x, y, ink)
 				}
 			}
 		}
