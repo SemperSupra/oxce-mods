@@ -69,7 +69,11 @@ def main():
                 if state is not None: return state
                 if attempt<2:
                     command("key","Escape")
-                    time.sleep(.8)
+                    time.sleep(.2)
+                    # A queued event can block keyboard speed controls. Dismiss
+                    # it first, then select the slowest speed before retrying F5.
+                    stop_timer()
+                    time.sleep(.2)
             raise RuntimeError("no geoscape F5 after bounded popup attempts")
         def stop_timer():
             # Five seconds is the slowest speed. Keyboard speed option is
@@ -96,10 +100,11 @@ def main():
                 frame("opening-detected")
                 print("PASS_NATIVE_CAMPAIGN_OPENING_SITE")
                 return
-            # Up to six 30-minute-speed pulses, with actual F5 state
-            # readback after each. No fabricated site or save mutation.
-            for n in range(1,7):
-                click(303,132); time.sleep(.7); frame("timer-"+str(n))
+            # Sample at five-minute speed for at most two game hours. The
+            # previous 30-minute control skipped over the short opening-site
+            # window; every pulse still requires a genuine F5 save readback.
+            for n in range(1,25):
+                click(273,132); time.sleep(.7); frame("timer-"+str(n))
                 stop_timer()
                 after=progress(base,snapshot("pulse-"+str(n)))
                 if after["opening_detected"]:
