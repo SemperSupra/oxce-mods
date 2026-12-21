@@ -1,0 +1,65 @@
+name: Signal Frontier exact source negative controls
+on:
+  push:
+    branches: [rdte/sf-live-av-wall-20261222]
+    paths: ['.github/workflows/sf-live-av-wall-controls.yml']
+permissions: {}
+jobs:
+  negative-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch candidate and exact public baseline
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          mkdir -p "$RUNNER_TEMP/av-controls"
+          go version
+      - name: Candidate positive, old wall negative, restore positive
+        run: |
+          set -euo pipefail
+          cd signal-frontier
+          go test ./cmd/room-fixture -run '^TestSolidWallMovementRecords$' -count=1 -v
+          f=cmd/room-fixture/assembly.go
+          cp "$f" "$RUNNER_TEMP/av-controls/assembly.candidate.go"
+          git show "ed9bc611cec479bc4ba0489eed6d94116abde89c:signal-frontier/$f" > "$f"
+          test "$(git hash-object "$f")" = cafa8929fce3e990ff20b3cdb3497f8af74947d6
+          if go test ./cmd/room-fixture -run '^TestSolidWallMovementRecords$' -count=1 -v > "$RUNNER_TEMP/av-controls/wall-red.log" 2>&1; then
+            echo "baseline wrongly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/av-controls/wall-red.log"
+          grep -q '^--- FAIL: TestSolidWallMovementRecords' "$RUNNER_TEMP/av-controls/wall-red.log"
+          test "$(grep -c 'got 4, want 255' "$RUNNER_TEMP/av-controls/wall-red.log")" -eq 12
+          cp "$RUNNER_TEMP/av-controls/assembly.candidate.go" "$f"
+          go test ./cmd/room-fixture -run '^TestSolidWallMovementRecords$' -count=1 -v
+          echo PASS_WALL_RED_GREEN
+      - name: Candidate positive, old palette-marker negative, restore positive
+        run: |
+          set -euo pipefail
+          cd signal-frontier
+          go test ./cmd/sf-media -run '^TestGlobeContactAnchorKeepsRoleAndImprovesContrast$' -count=1 -v
+          f=cmd/sf-media/globe_markers.go
+          cp "$f" "$RUNNER_TEMP/av-controls/globe.candidate.go"
+          git show "ed9bc611cec479bc4ba0489eed6d94116abde89c:signal-frontier/$f" > "$f"
+          test "$(git hash-object "$f")" = c4674de69be8b018027fe512ab3e4555e863b68f
+          if go test ./cmd/sf-media -run '^TestGlobeContactAnchorKeepsRoleAndImprovesContrast$' -count=1 -v > "$RUNNER_TEMP/av-controls/marker-red.log" 2>&1; then
+            echo "baseline wrongly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/av-controls/marker-red.log"
+          grep -q '^--- FAIL: TestGlobeContactAnchorKeepsRoleAndImprovesContrast' "$RUNNER_TEMP/av-controls/marker-red.log"
+          cp "$RUNNER_TEMP/av-controls/globe.candidate.go" "$f"
+          go test ./cmd/sf-media -run '^TestGlobeContactAnchorKeepsRoleAndImprovesContrast$' -count=1 -v
+          echo PASS_MARKER_RED_GREEN
+      - name: Verify the exact candidate source was restored
+        run: git diff --exit-code
+      - name: Retain exact regression logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: isolated-av-wall-negative-controls
+          path: ${{ runner.temp }}/av-controls/*.log
+          retention-days: 7
