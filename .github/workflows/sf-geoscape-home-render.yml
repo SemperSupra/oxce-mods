@@ -1,0 +1,73 @@
+name: Bounded Geoscape home rendered witness (single-base)
+
+on:
+  push:
+    branches: [rdte/sf-geoscape-home-render-20261221]
+    paths:
+      - '.github/workflows/sf-geoscape-home-render.yml'
+      - 'experiments/stock-starters/camera_home.py'
+
+permissions: {}
+jobs:
+  camera-home:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Fetch public test-only successor and verify parent, paths and harness
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SemperSupra/oxce-mods
+          test "$GITHUB_REF" = refs/heads/rdte/sf-geoscape-home-render-20261221
+          git init -q
+          git fetch -q --depth 2 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = b3b811b9cbeeab21eccdb7c2e09d447d1eb6d433
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' .github/workflows/sf-geoscape-home-render.yml experiments/stock-starters/camera_home.py)"
+          echo '8e55562b9d38dd4ebf6352230994eeaf6b2331510fad37edfa6be867068f05a1  experiments/stock-starters/camera_home.py' | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/a07-logs"
+      - name: Fetch exactly the prior public original-content source and starter bytes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sf-fixture"
+          cd "$RUNNER_TEMP/sf-fixture"
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git b3b811b9cbeeab21eccdb7c2e09d447d1eb6d433
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = b3b811b9cbeeab21eccdb7c2e09d447d1eb6d433
+          test "$(git hash-object experiments/stock-starters/check_starter_state.py)" = 79ab5927421c7c0ab6682b65b15b70b46b09fd43
+          curl -fsSL --retry 2 --max-time 120 https://github.com/SemperSupra/oxce-mods/releases/download/signal-frontier-v0.1.0-preview.1/signal-frontier-v0.1.0-preview.1-chapter-iv-starters.zip -o "$RUNNER_TEMP/starters.zip" 2>"$RUNNER_TEMP/a07-logs/download.log"
+          echo "acd1be16f64d385974577590552aed4413b77a3478a070a4f6e547542791478e  $RUNNER_TEMP/starters.zip" | sha256sum -c
+      - name: Rebuild original public package at exact known digest
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sf-fixture/signal-frontier"
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build" >"$RUNNER_TEMP/a07-logs/content.log" 2>&1 || { echo 'FAIL content-package-build'; sha256sum "$RUNNER_TEMP/a07-logs/content.log"; exit 1; }
+          cmp -s "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
+      - name: Install same public native dependencies and test predicates
+        run: |
+          set -euo pipefail
+          { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev zlib1g-dev libgl-dev xvfb xauth ninja-build xdotool scrot python3-pil python3-yaml; } >"$RUNNER_TEMP/a07-logs/dependencies.log" 2>&1 || { echo 'FAIL dependency-install'; sha256sum "$RUNNER_TEMP/a07-logs/dependencies.log"; exit 1; }
+          /usr/bin/python3 -Bu experiments/stock-starters/camera_home.py --self-test
+      - name: Build exact public candidate engine (no binary publication)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oxce-src"
+          cd "$RUNNER_TEMP/oxce-src"
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/OpenXcom.git cd0420f99240e8cff2109eacf393a98553f454e3
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = cd0420f99240e8cff2109eacf393a98553f454e3
+          test "$(git hash-object src/Geoscape/GeoscapeState.cpp)" = 5962477d4109eef00272630d8b47fa27843e6849
+          test "$(git hash-object src/Geoscape/GeoscapeState.h)" = c78eca6f9c646dca9d78bb6671b0397fd35cbbb7
+          test "$(git hash-object src/Savegame/SavedGame.cpp)" = bbe81cc652aa474c5daa935282bd4e89808830e5
+          git diff --exit-code
+          { cmake -S . -B "$RUNNER_TEMP/oxce-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEV_BUILD=OFF -DBUILD_PACKAGE=OFF -DOPENXCOM_VERSION_GIT=-geoscape-home-candidate && cmake --build "$RUNNER_TEMP/oxce-build" --parallel 3 --target openxcom; } >"$RUNNER_TEMP/a07-logs/candidate-build.log" 2>&1 || { echo 'FAIL candidate-native-build'; sha256sum "$RUNNER_TEMP/a07-logs/candidate-build.log"; exit 1; }
+          test -x "$RUNNER_TEMP/oxce-build/bin/openxcom"
+          sha256sum "$RUNNER_TEMP/oxce-build/bin/openxcom"
+      - name: Rendered H control + F5 + cold reopen (fixed predicate/digest receipt only)
+        run: |
+          set -euo pipefail
+          timeout -k 5s 160s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-starters/camera_home.py 2>"$RUNNER_TEMP/a07-logs/render-stderr.log"
+          sha256sum "$RUNNER_TEMP/a07-logs/render-stderr.log"
