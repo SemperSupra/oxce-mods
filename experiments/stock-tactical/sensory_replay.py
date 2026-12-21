@@ -37,7 +37,7 @@ def in_sector(observer, target):
 def distance_sq(observer, target):
     return sum((a-b)**2 for a,b in zip(observer["position"][:2], target["position"][:2]))
 
-def candidates(raw):
+def candidates(raw, require_eligible=True):
     _, units = read(raw)
     players = [u for u in units.values() if u["faction"] == 0 and u["health"] > 0]
     hostiles = [u for u in units.values() if u["faction"] == 1 and u["health"] > 0]
@@ -48,7 +48,8 @@ def candidates(raw):
                 if all(distance_sq(p,u)>4 for p in players)
                 and any(distance_sq(p,u)<=400 and in_sector(p,u) for p in players)}
     print("GEOMETRY", [(u["id"],u["position"],u["direction"],u["faction"]) for u in units.values()], sorted(eligible))
-    check(eligible, "no eligible nonadjacent target in stock facing/range")
+    if require_eligible:
+        check(eligible, "no eligible nonadjacent target in stock facing/range")
     return eligible
 
 def patch_rules(path, psi, mask):
@@ -135,10 +136,18 @@ def verify(eligible, base, on, masked, repeat):
     return sorted(eligible)
 
 def main():
-    generate_native_save()
-    raw=prepare((ROOT/"direct-tactical/before.sav").read_bytes())
-    print("SYNTHETIC_COPIED_INPUT",sha(raw))
-    eligible=candidates(raw)
+    # Bounded rejection sampling by geometry ONLY, before any treatment lane.
+    # Each candidate is a genuine untouched first-turn F5 from a fresh profile.
+    eligible = set()
+    for i in range(3):
+        original = generate_native_save(seed_only=True, profile_name=f"sensory-seed-{i}")
+        raw = prepare(original)
+        print("SYNTHETIC_COPIED_INPUT", i, sha(original), sha(raw))
+        eligible = candidates(raw, require_eligible=False)
+        if eligible:
+            break
+        print("SEED_GEOMETRY_REJECTED", i)
+    check(eligible, "no eligible nonadjacent target in 3 fresh pre-turn seeds")
     base=lane("off",raw,0,0)
     on=lane("on",raw,20,0)
     masked=lane("masked",raw,20,1)
@@ -147,4 +156,5 @@ def main():
           "direct sandbox faction aggregate; no individual rendering, equipment progression or audio claim")
 
 if __name__=="__main__": main()
+
 

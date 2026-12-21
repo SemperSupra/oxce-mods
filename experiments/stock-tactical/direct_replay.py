@@ -7,9 +7,9 @@ from zipfile import ZipFile
 from reload import ROOT, STOCK, CONTENT, sha, check, capture, command, click
 from verify_tactical import read, choose_neighbor, movement, next_turn
 
-def main():
+def main(seed_only=False, profile_name="direct-tactical"):
     check(sha(CONTENT.read_bytes()) == "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70","wrong game")
-    p=ROOT/"direct-tactical"
+    p=ROOT/profile_name
     (p/"config").mkdir(parents=True)
     with ZipFile(CONTENT) as z: z.extractall(p)
     for folder in ("common","standard"):
@@ -65,6 +65,10 @@ def main():
             click(254,12); time.sleep(2.5); frame("initial-battle")
             command("key","Home"); time.sleep(.6)
             before=f5("before")
+            if seed_only:
+                check(read(before)[0]["turn"] == 1, "unexpected seed turn")
+                print("NATIVE_PRETURN_SEED", profile_name, sha(before), len(before))
+                return before
             target,point=choose_neighbor(before)
             print("TARGET",target,"logical",point)
             command("key","Home"); time.sleep(.5)
@@ -90,3 +94,4 @@ def main():
                 except sp.TimeoutExpired:
                     proc.kill();proc.wait()
 if __name__=="__main__": main()
+

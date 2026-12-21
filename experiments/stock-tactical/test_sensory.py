@@ -1,5 +1,9 @@
 """Synthetic oracle controls; never native sensory proof."""
 import tempfile
+from contextlib import ExitStack
+from unittest.mock import patch, Mock
+from zipfile import ZipFile
+import direct_replay
 from pathlib import Path
 import unittest
 import yaml
@@ -20,6 +24,40 @@ class Contract(unittest.TestCase):
         self.assertNotEqual(clean,raw)
     def test_geometry(self):
         self.assertEqual(candidates(prepare(fixture())),{100})
+    def test_no_geometry(self):
+        docs=list(yaml.safe_load_all(fixture()))
+        docs[1]["battleGame"]["units"][0]["direction"]=6
+        clean=prepare(yaml.safe_dump_all(docs).encode())
+        self.assertEqual(candidates(clean, require_eligible=False),set())
+        with self.assertRaises(RuntimeError): candidates(clean)
+    def test_seed_only_mocked_driver(self):
+        # Verifies harness branching, not native execution. F5 callback creates
+        # fixture on demand, while any attempt to send end-turn fails.
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); profile=root/"seed-check"; content=root/"fixture.zip"
+            with ZipFile(content,"w") as z: z.writestr("user/.placeholder","")
+            commands=[]; proc=Mock(); proc.poll.return_value=None
+            def launch(*args,**kwargs):
+                (profile/"user/openxcom.log").write_text("OpenXcom started successfully!")
+                return proc
+            def command(*args):
+                commands.append(args)
+                self.assertNotEqual(args,("key","BackSpace"))
+                if args==("key","F5"):
+                    (profile/"user/signal-frontier/_quick_.asav").write_bytes(fixture())
+            mocks={"ROOT":root,"CONTENT":content,"sha":lambda _: "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70",
+                   "capture":Mock(),"click":Mock(),"command":command,"choose_neighbor":Mock(side_effect=AssertionError("seed-only movement"))}
+            with ExitStack() as stack:
+                for name,value in mocks.items(): stack.enter_context(patch.object(direct_replay,name,value))
+                stack.enter_context(patch.object(direct_replay.shutil,"copytree",Mock()))
+                stack.enter_context(patch.object(direct_replay.sp,"Popen",side_effect=launch))
+                stack.enter_context(patch.object(direct_replay.time,"sleep",Mock()))
+                result=direct_replay.main(seed_only=True,profile_name="seed-check")
+            self.assertEqual(result,fixture())
+            self.assertEqual((profile/"before.sav").read_bytes(),fixture())
+            self.assertEqual(commands.count(("key","F5")),1)
+            self.assertFalse((profile/"after-turn.sav").exists())
+            proc.terminate.assert_called_once()
     def test_positive(self):
         self.assertEqual(verify({100},set(),{100},set(),{100}),[100])
     def test_control_spotted(self):
@@ -38,4 +76,5 @@ class Contract(unittest.TestCase):
             a,b=yaml.safe_load(p.read_text())["armors"]
             self.assertEqual((a["frontArmor"],a["psiVision"],b["frontArmor"],b["psiCamouflage"]),(12,20,8,1))
 if __name__=="__main__": unittest.main()
+
 

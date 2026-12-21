@@ -1,4 +1,4 @@
-name: Signal Frontier stock psi sensing paired controls
+name: Signal Frontier stock psi sensing paired pre-turn controls
 on:
   push:
     branches: [rdte/sf-psi-sensory-20261221]
@@ -51,4 +51,5 @@ jobs:
       - name: Witness stock psi off, on, masked and repeat
         run: |
           set -euo pipefail
-          PYTHONPATH=experiments/stock-starters:experiments/stock-tactical timeout -k 5s 240s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-tactical/sensory_replay.py
+          PYTHONPATH=experiments/stock-starters:experiments/stock-tactical timeout -k 5s 300s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-tactical/sensory_replay.py
+
