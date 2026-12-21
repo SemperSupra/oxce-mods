@@ -43,10 +43,61 @@ var scoreProfiles = []scoreProfile{
 		[8][4]int{{72,76,0,79},{74,71,67,0},{69,72,76,0},{77,72,69,0},{72,76,79,76},{71,0,67,64},{65,69,72,0},{76,74,72,0}}, false, .9, .7},
 }
 
+// Rhythm is authored as sixteen subdivisions per four-beat phrase (a
+// double-time eight-beat groove). All masks are original score data. The
+// strategic arrangement can breathe while tactical music leaves room for
+// important combat cues. No sampled instruments, recordings or randomness
+// from outside the renderer are used.
+type scoreGroove struct {
+	bass, stabs, kick, snare, hat uint16
+	drums, plucks, echo float64
+}
+
+var scoreGrooves = map[string]scoreGroove{
+	"gmgeo1":    {0x9999, 0x2222, 0x5555, 0x4444, 0xaaaa, .65, .88, .8},
+	"gminter":   {0xbbbb, 0x8888, 0x5555, 0x4444, 0xfafa, 1, .80, .35},
+	"gmtactic1": {0x1115, 0x0202, 0x0101, 0x4000, 0x2020, .38, .32, .25},
+	"gmenbase":  {0x5151, 0x2828, 0x1111, 0x4040, 0x8888, .50, .72, 1},
+}
+
+func scoreStep(mask uint16, subdivision int) bool {
+	return mask & (uint16(1) << subdivision) != 0
+}
+
+// Original synthesized percussion. All voices have a short attack and
+// release, fully muted endpoints, bounded gain and deterministic phase/noise.
+// The noise state is local and derives only from the fixed sample position.
+func scoreHit(mix []float64, start, length, kind int, gain float64) {
+	if length < 2 { return }
+	phase, smoothNoise := 0.0, 0.0
+	noiseState := uint32(start) + uint32(kind+1)*7919
+	for i:=0; i<length && start+i<len(mix); i++ {
+		t:=float64(i)/scoreRate
+		tail:=float64(length-1-i)/scoreRate
+		env:=math.Min(1,math.Min(t/.004,tail/.009))
+		var v float64
+		switch kind {
+		case 0: // rounded falling-pitch kick
+			v=math.Sin(phase)*math.Exp(-t*23)
+			phase+=2*math.Pi*(53+98*math.Exp(-t*35))/scoreRate
+		case 1: // brushed backbeat: shaped noise and a resonant body
+			noiseState=noiseState*1664525+1013904223
+			raw:=float64(noiseState>>16)/32767.5-1
+			smoothNoise=.72*smoothNoise+.28*raw
+			v=(.58*smoothNoise+.42*math.Sin(2*math.Pi*203*t))*math.Exp(-t*26)
+		case 2: // soft metallic hat: inharmonic, band-limited oscillators
+			v=(.47*math.Sin(2*math.Pi*1361*t)+.31*math.Sin(2*math.Pi*1877*t)+.22*math.Sin(2*math.Pi*2633*t))*math.Exp(-t*65)
+		}
+		mix[start+i]+=gain*env*v
+	}
+}
+
 func renderScore(p scoreProfile) []byte {
 	n := p.seconds*scoreRate
 	mix := make([]float64, n)
 	bar := n/8
+	groove, ok := scoreGrooves[p.name]
+	if !ok { panic("missing score groove: "+p.name) }
 	// Envelopes use absolute sample positions and each oscillator starts
 	// at zero; all note endpoints are zero. No global-time frequency jumps.
 	note := func(start, length, pitch int, gain float64, kind int) {
@@ -56,13 +107,17 @@ func renderScore(p scoreProfile) []byte {
 		attack, release := float64(length)*.12, float64(length)*.22
 		if kind == 0 { attack,release = float64(length)*.25,float64(length)*.3 }
 		if kind == 2 { attack,release = float64(length)*.04,float64(length)*.48 }
+		if kind == 3 { attack,release = float64(length)*.04,float64(length)*.55 }
 		phase := 0.0
 		for i:=0;i<length && start+i<n;i++ {
 			env:=math.Min(1,math.Min(float64(i)/attack,float64(length-1-i)/release))
 			var v float64
 			switch kind {
-			case 0: v=.84*math.Sin(phase)+.16*math.Sin(2*phase)
+			case 0: v=.70*math.Sin(phase)+.18*math.Sin(2*phase)+.06*math.Sin(3*phase)+.06*math.Sin(.998*phase)
 			case 1: v=.73*math.Sin(phase)+.19*math.Sin(2*phase)+.08*math.Sin(3*phase)
+			case 3: // mellow attack with a closing harmonic envelope
+				brightness:=math.Exp(-4*float64(i)/float64(length))
+				v=.8*math.Sin(phase)+brightness*(.16*math.Sin(2*phase)+.04*math.Sin(3*phase))
 			default: v=.9*math.Sin(phase)+.1*math.Sin(3*phase)
 			}
 			mix[start+i]+=gain*env*v
@@ -71,19 +126,44 @@ func renderScore(p scoreProfile) []byte {
 	}
 	for i, root := range p.roots {
 		start:=i*bar
-		for _, pitch:=range p.chords[i] { note(start,bar,pitch,.052*p.pad,0) }
+		for _, pitch:=range p.chords[i] { note(start,bar,pitch,.036*p.pad,0) }
+		for subdivision:=0;subdivision<16;subdivision++ {
+			t0:=start+subdivision*bar/16
+			t1:=start+(subdivision+1)*bar/16
+			length:=t1-t0
+			if scoreStep(groove.bass,subdivision) {
+				pitch:=root
+				// Passing notes only on weak syncopations, never displacing
+				// the chord root on the downbeat.
+				if subdivision%8==7 { pitch+=12 }
+				if i%2==1 && subdivision%8==3 { pitch+=7 }
+				gain:=.076
+				if p.pulse { gain=.088 }
+				note(t0,length*3/4,pitch,gain,2)
+			}
+			if scoreStep(groove.stabs,subdivision) {
+				for _,pitch:=range p.chords[i] { note(t0,length,pitch,.024*p.pad*groove.plucks,3) }
+			}
+			if scoreStep(groove.kick,subdivision) { scoreHit(mix,t0,length*3/4,0,.074*groove.drums) }
+			if scoreStep(groove.snare,subdivision) { scoreHit(mix,t0,length,1,.028*groove.drums) }
+			if scoreStep(groove.hat,subdivision) {
+				gain:=.012
+				if subdivision%4==3 { gain=.017 }
+				scoreHit(mix,t0,length/2,2,gain*groove.drums)
+			}
+		}
 		for beat:=0;beat<4;beat++ {
 			t0:=start+beat*bar/4
 			t1:=start+(beat+1)*bar/4
 			beatLen:=t1-t0
-			if beat==0 || beat==2 || p.pulse { note(t0,beatLen,root,.105,0) }
-			note(t0,beatLen,p.melody[i][beat],.09*p.lead,1)
-			if p.pulse {
-				note(t0,beatLen/3,root-12,.075,2)
-				if beat==1 || beat==3 { note(t0+beatLen/2,beatLen/3,root+12,.038,2) }
-			}
+			pitch:=p.melody[i][beat]
+			note(t0,beatLen*3/4,pitch,.085*p.lead,1)
+			// A quiet, gated echo gives the motif space without leaking
+			// across the phrase or obscuring the next primary note.
+			note(t0+beatLen*3/4,beatLen/4,pitch,.022*p.lead*groove.echo,3)
 		}
 	}
+
 	b:=make([]byte,44+2*n)
 	copy(b,"RIFF")
 	binary.LittleEndian.PutUint32(b[4:],uint32(len(b)-8))
