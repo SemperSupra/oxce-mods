@@ -1,0 +1,61 @@
+name: Signal Frontier stock desktop resolution differential
+on:
+  push:
+    branches: [rdte/sf-live-av-wall-20261222]
+    paths: ['.github/workflows/sf-native-desktop-resolution.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Fetch exact public candidate
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Rebuild exact candidate package
+        run: |
+          set -euo pipefail
+          cd signal-frontier
+          go version
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build" || { tail -n 25 "$RUNNER_TEMP"/build/logs/* || true; exit 1; }
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          sha256sum "$RUNNER_TEMP/build/signal-frontier-source.zip"
+      - name: Download exact previous unmodified public stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Verify stock runtime identity and install libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev xvfb xauth xdotool scrot python3-pil python3-yaml pulseaudio pulseaudio-utils
+      - name: Exercise actual stock desktop display change and native config
+        run: |
+          set -euxo pipefail
+          echo "46ddcbebf7bb5e21f1921bf3b378d6b2a09a5aeb334ddad1b61817e07d6fd0a0  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
+          PYTHONPATH=experiments/stock-campaign timeout -k 5s 90s xvfb-run -a -s '-screen 0 1024x768x24' /usr/bin/python3 -Bu experiments/stock-campaign/native_resolution_desktop.py
+      - name: Retain native witnesses including partial failures
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-desktop-resolution
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+          retention-days: 7
