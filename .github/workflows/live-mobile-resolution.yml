@@ -1,0 +1,45 @@
+name: Signal Frontier live mobile native options diagnostic
+on:
+  push:
+    branches: [rdte/sf-live-av-wall-20261222]
+    paths: ['.github/workflows/live-mobile-resolution.yml']
+permissions: {}
+jobs:
+  mobile:
+    name: live ${{ matrix.engine }} touch emulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - name: Fetch exact public test harness
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install same browser libraries as existing Studio replay
+        env:
+          MOBILE_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euxo pipefail
+          node --version
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1 yaml@2.9.0
+          npx playwright install --with-deps "$MOBILE_ENGINE"
+      - name: Read-only actual deployed preview touch journey and native exports
+        env:
+          MOBILE_ENGINE: ${{ matrix.engine }}
+          EVIDENCE_DIR: ${{ runner.temp }}/mobile-evidence
+        run: |
+          set -euxo pipefail
+          timeout -k 5s 600s node experiments/stock-campaign/live_mobile_resolution.mjs
+      - name: Retain partial and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: live-mobile-resolution-${{ matrix.engine }}
+          path: ${{ runner.temp }}/mobile-evidence
+          retention-days: 7
