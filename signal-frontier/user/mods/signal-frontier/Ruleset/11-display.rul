@@ -568,7 +568,7 @@ interfaces:
       - id: frames
         color: 64
       - id: button1
-        color: 133
+        color: 2
         color2: 15
       - id: button2
         color: 133
