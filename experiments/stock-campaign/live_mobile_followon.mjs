@@ -1,0 +1,156 @@
+// Read-only public deployed preview QA. No deployment, no login, no private input.
+// Mobile device *emulation*, not a physical phone or operating-system keyboard.
+import { chromium, webkit, devices, expect } from 'playwright/test';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { parseAllDocuments } from 'yaml';
+
+const mode=process.env.MOBILE_ENGINE;
+const evidence=process.env.EVIDENCE_DIR;
+assert.ok(evidence && ['chromium','webkit'].includes(mode));
+await mkdir(evidence,{recursive:true});
+const url='https://sempersupra.github.io/oxce-mod-studio/preview/';
+const deviceName=mode==='chromium'?'Pixel 7':'iPhone 13';
+const { defaultBrowserType, ...device }=devices[deviceName];
+const browser=await (mode==='chromium'?chromium:webkit).launch({headless:true});
+const ctx=await browser.newContext({...device,acceptDownloads:true});
+const page=await ctx.newPage();
+const result={url,engine:mode,device:deviceName,physicalDevice:false,osKeyboard:false,
+              baseInput:'NOT_RUN',coldReload:'NOT_RUN',resolution:'NOT_RUN',orientation:'NOT_RUN',errors:[]};
+page.on('pageerror',e=>result.errors.push(String(e)));
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const shot=async label=>{await page.screenshot({path:`${evidence}/${label}.png`,fullPage:true});};
+const canvas=page.locator('#canvas');
+async function dims(){
+  return await canvas.evaluate(c=>{const r=c.getBoundingClientRect();return {
+    backing:[c.width,c.height], css:[r.width,r.height], client:[c.clientWidth,c.clientHeight],
+    viewport:[innerWidth,innerHeight],visualViewport:visualViewport&&[visualViewport.width,visualViewport.height],
+    ratioError:Math.abs(r.width/r.height-c.width/c.height)};});
+}
+async function touch(x,y,refWidth=640,refHeight=400){
+  await canvas.scrollIntoViewIfNeeded();
+  const b=await canvas.boundingBox(),v=page.viewportSize();
+  assert.ok(b&&b.width&&b.height,'canvas unavailable');
+  const X=b.x+x*b.width/refWidth,Y=b.y+y*b.height/refHeight;
+  assert.ok(X>=0&&X<v.width&&Y>=0&&Y<v.height,`hit outside mobile viewport ${X},${Y} / ${v.width},${v.height}`);
+  await page.touchscreen.tap(X,Y);await page.waitForTimeout(1000);
+}
+async function bridge(){if(!(await page.locator('#text-keyboard').isVisible()))await page.locator('#text-keyboard-toggle').tap();}
+async function enterText(value){
+  await bridge();const input=page.locator('#game-text');await input.tap();
+  assert.equal(await input.getAttribute('inputmode'),'text');
+  await input.pressSequentially(value,{delay:35});assert.equal(await input.inputValue(),value);
+}
+async function escape(){
+  await bridge();await page.locator('#game-text-escape').tap();await page.waitForTimeout(350);
+  await page.locator('#game-text-close').tap();await page.waitForTimeout(600);
+}
+async function prepare(){
+  await page.locator('#project-name').filter({hasText:'Signal Frontier'}).waitFor({timeout:60000});
+  if(await page.locator('#diagnostic-notice').isVisible()){
+    result.diagnosticPreview=true;
+    if(!(await page.locator('#allow-diagnostic').isChecked()))await page.locator('#allow-diagnostic').tap();
+  }
+  await expect(page.locator('#prepare-stock')).toBeEnabled({timeout:120000});
+  await page.locator('#prepare-stock').tap();
+  await page.locator('#start-runtime').waitFor({state:'visible',timeout:120000});
+  await page.locator('#start-runtime').tap();
+  await expect(page.locator('#log')).toContainText('OpenXcom started successfully!',{timeout:120000});
+  await page.waitForTimeout(1500);
+}
+async function exportNamed(name){
+  const collected=[];
+  const onDownload=d=>collected.push(d);
+  page.on('download',onDownload);
+  try{
+    await page.locator('#export-saves').tap();
+    const deadline=Date.now()+20000;
+    let down;
+    while(Date.now()<deadline){
+      down=collected.find(d=>d.suggestedFilename().endsWith('.sav')&&d.suggestedFilename().includes(name));
+      if(down)break;
+      await page.waitForTimeout(200);
+    }
+    assert.ok(down,'named native save export not observed: '+collected.map(d=>d.suggestedFilename()).join(','));
+    const path=`${evidence}/${name}.sav`;await down.saveAs(path);
+    const bytes=await readFile(path);const docs=parseAllDocuments(bytes.toString());
+    for(const doc of docs)assert.equal(doc.errors.length,0);
+    const games=docs.map(d=>d.toJSON()).filter(g=>g&&Array.isArray(g.bases));
+    assert.equal(games.length,1);const game=games[0];
+    return {sha256:hash(bytes),name:game.bases[0].name,bases:game.bases,funds:game.funds,bytes:bytes.length};
+  }finally{page.off('download',onDownload);}
+}
+async function saveNamed(name){
+  await escape();await shot('pause-'+name);
+  await touch(320,166);await shot('save-list-'+name);
+  // Pinned stock ListGamesState new row starts native logical y42 (desktop WASM).
+  await touch(210,92);await shot('new-slot-'+name);
+  await enterText(name);await page.locator('#game-text-submit').tap();
+  await expect(page.locator('#save-status')).toContainText('Saved in this browser',{timeout:20000});
+  await page.waitForTimeout(1000);return await exportNamed(name);
+}
+try{
+  const nav=await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
+  assert.equal(nav.status(),200);
+  const rel=await page.request.get(url+'release.json',{timeout:30000});
+  result.release={httpStatus:rel.status()};
+  if(rel.ok()){
+    const data=await rel.body();
+    result.release.sha256=hash(data);
+    await writeFile(`${evidence}/live-release.json`,data);
+    try {const r=JSON.parse(data.toString());result.release.qualifications=r.qualification;result.release.source=r.source??r.revision??null;}catch{}
+  }
+  result.mobileContext=await page.evaluate(()=>({ua:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,
+    coarse:matchMedia('(pointer: coarse)').matches,viewport:[innerWidth,innerHeight]}));
+  // The WebKit desktop emulator can report zero maxTouchPoints. Demand actual
+  // trusted browser touch events from a normal UI tap, not just device metadata.
+  await page.locator('#project-name').waitFor({state:'visible',timeout:60000});
+  await page.evaluate(()=>{window.__qaTouchEvents=[];for(const t of ['touchstart','touchend','pointerdown','pointerup'])
+    addEventListener(t,e=>window.__qaTouchEvents.push({type:e.type,trusted:e.isTrusted,pointerType:e.pointerType??null,touches:e.touches?.length??null}),{capture:true,passive:true});});
+  await page.locator('#project-name').tap();
+  result.touchEvents=await page.evaluate(()=>window.__qaTouchEvents);
+  assert.ok(result.mobileContext.coarse&&result.touchEvents.some(e=>e.trusted&&(e.type==='touchstart'||(e.type==='pointerdown'&&e.pointerType==='touch'))),'mobile emulator did not deliver trusted touch events');
+  await shot('live-landing');await prepare();result.initialCanvas=await dims();await shot('native-menu');
+  await touch(220,200);await touch(320,82);await touch(238,344);await touch(320,205);await shot('base-prompt');
+  await enterText('Mobile Relay 27');await page.locator('#game-text-send').tap();
+  await page.locator('#game-text-backspace').tap();await enterText('8');
+  await page.locator('#game-text-submit').tap();await page.waitForTimeout(1200);await shot('base-entered');
+  const first=await saveNamed('MobileQAFirst');
+  assert.equal(first.name,'Mobile Relay 28');assert.equal(first.bases.length,1);
+  result.baseInput={status:'PASS_TOUCH_CONTEXT_HTML_BRIDGE_NATIVE_SAVE',...first,bases:undefined,baseKeys:Object.keys(first.bases[0]).length};
+  await page.reload({waitUntil:'domcontentloaded',timeout:120000});await prepare();
+  await touch(220,256);await shot('native-load-list');await touch(200,92);await page.waitForTimeout(1200);await shot('cold-loaded');
+  const second=await saveNamed('MobileQASecond');
+  assert.equal(second.name,'Mobile Relay 28');assert.deepEqual(second.bases,first.bases);
+  result.coldReload={status:'PASS_EXACT_NATIVE_BASE_OBJECT',sha256:second.sha256,bytes:second.bytes};
+  // Rotation remains simulated. Retain the actual viewport/backing metrics.
+  const initialViewport=page.viewportSize();
+  await page.setViewportSize({width:initialViewport.height,height:initialViewport.width});
+  await page.waitForTimeout(1200);result.orientation={status:'EMULATED_VIEWPORT_SWAP',...await dims()};await shot('landscape');
+  await page.setViewportSize(initialViewport);await page.waitForTimeout(1000);
+  // Native resolution test only after the two exported saves are preserved.
+  await escape();await touch(256,262);await canvas.screenshot({path:`${evidence}/geoscape-options.png`});
+  // In-game options default to Geoscape, not Video. Explicit native Video tab.
+  await touch(96,32);await canvas.screenshot({path:`${evidence}/native-video-before.png`});
+  const before=await dims();result.resolution={status:'ATTEMPTED',before};
+  async function editNative(x,y,value,label){
+    await touch(x,y);await bridge();
+    for(let i=0;i<6;i++)await page.locator('#game-text-backspace').tap();
+    await enterText(value);await page.locator('#game-text-send').tap();await page.locator('#game-text-close').tap();
+    await canvas.screenshot({path:`${evidence}/native-video-${label}.png`});
+  }
+  await editNative(263,68,'640','width');await editNative(363,68,'480','height');
+  await touch(116,368);await page.waitForTimeout(1800);
+  const after=await dims();await canvas.screenshot({path:`${evidence}/native-video-after.png`});
+  result.resolution={before,after,status:after.backing[0]===640&&after.backing[1]===480?
+    (after.ratioError>.03?'FAIL_BACKING_CSS_ASPECT_MISMATCH':'SIZE_CHANGED_NEEDS_NATIVE_UI_REVIEW'):'NOT_QUALIFIED_BACKING_NOT_640x480'};
+}
+catch(e){result.failure=String(e);try{await shot('failure');}catch{}}
+finally{
+  await writeFile(`${evidence}/mobile-result.json`,JSON.stringify(result,null,2));
+  console.log('LIVE_MOBILE_RESULT',JSON.stringify(result));
+  await browser.close();
+}
+assert.ok(result.baseInput?.status?.startsWith('PASS')&&result.coldReload?.status?.startsWith('PASS'),
+  'Touch base and reload qualification incomplete; see exact evidence');
