@@ -1,0 +1,142 @@
+name: Signal Frontier native palette keyboard and cold settings qualification
+on:
+  push:
+    branches: [rdte/sf-index2-native-keyboard-20261223]
+    paths: ['.github/workflows/sf-index2-native-keyboard.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    name: ${{ matrix.cell }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [palette]
+    env:
+      CELL: ${{ matrix.cell }}
+    steps:
+      - name: Fetch exact baseline and public donor, overlay only the selected source cell
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/old-public" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/isolated" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+          python3 - <<'PY'
+          import json,os,subprocess as sp
+          from pathlib import Path
+          R=Path(os.environ['RUNNER_TEMP']); cell=os.environ['CELL']
+          records=json.loads('''[{"p":"cmd/room-fixture/assembly.go","donor":"875bfd371031a0bb23ff5a69bd9036d5335f4e45","baseline":"cafa8929fce3e990ff20b3cdb3497f8af74947d6"},{"p":"cmd/room-fixture/wall_movement_test.go","donor":"99c1c09974fa83a3efd52cb2bb9dbbe49b4e3af2"},{"p":"cmd/sf-media/globe_markers.go","donor":"eceeab794652ef4970a165f83a05e6ea96c849bd","baseline":"c4674de69be8b018027fe512ab3e4555e863b68f"},{"p":"cmd/sf-media/globe_markers_test.go","donor":"1c12aeac521f0d94a6accc17bf149c1255753fd4","baseline":"9f259924581ebeb45a144a750df682f8ddf9698a"},{"p":"cmd/sf-media/original_score.go","donor":"0e62fd68223308e77af1cb7fc493c0dac3efab4d","baseline":"e78328c9763d2528354a630074d95b2269926e04"},{"p":"cmd/sf-media/score_groove_test.go","donor":"203e193b5818a28c12060b491f953113f5d6cf2b"},{"p":"user/mods/signal-frontier/Ruleset/11-display.rul","donor":"4ae63219be3835087ceb1886070d611d4317bbf6","baseline":"471641f8f2d1d475bd7752064bcde642e4a14b24"}]''')
+          chosen={'wall':records[:2], 'av':records[2:], 'palette':records[-1:]}[cell]
+          def git(args,cwd=None):
+              return sp.check_output(['git',*args],cwd=cwd).decode().strip()
+          donor='a795bee753447e7393380001dddda3255756c23f'
+          # Donor as an explicit commit, not whatever branch happens to be current.
+          sp.run(['git','fetch','--depth','1','https://github.com/SemperSupra/oxce-mods.git',donor],check=True)
+          candidate=R/'isolated'
+          for item in chosen:
+              p='signal-frontier/'+item['p']; out=candidate/p
+              if 'baseline' in item: assert git(['hash-object',p],candidate)==item['baseline'],p
+              else: assert not out.exists(),p
+              assert git(['rev-parse',donor+':'+p])==item['donor'],p
+              out.parent.mkdir(parents=True,exist_ok=True)
+              out.write_bytes(sp.check_output(['git','show',donor+':'+p]))
+              assert git(['hash-object',p],candidate)==item['donor'],p
+          sp.run(['git','add','-N','.'],cwd=candidate,check=True)
+          names=git(['diff','--name-only'],candidate).splitlines()
+          assert sorted(names)==sorted('signal-frontier/'+n['p'] for n in chosen),names
+          (R/'av-evidence/source-cell.json').write_text(json.dumps({'base':'ed9bc611cec479bc4ba0489eed6d94116abde89c','donor':donor,'cell':cell,'files':chosen},indent=2))
+          PY
+      - name: Run existing source qualification, build both isolated and baseline archives
+        run: |
+          set -euxo pipefail
+          (cd "$RUNNER_TEMP/isolated/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build")
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $RUNNER_TEMP/baseline-build/signal-frontier-source.zip" | sha256sum -c
+          python3 - <<'PY'
+          import json,os,hashlib
+          from zipfile import ZipFile
+          from pathlib import Path
+          r=Path(os.environ['RUNNER_TEMP']); cell=os.environ['CELL']
+          a=r/'build/signal-frontier-source.zip'; b=r/'baseline-build/signal-frontier-source.zip'
+          with ZipFile(a) as n,ZipFile(b) as o:
+              assert n.namelist()==o.namelist()
+              diffs=[p for p in n.namelist() if n.read(p)!=o.read(p)]
+              receipt={'cell':cell,'candidateSha256':hashlib.sha256(a.read_bytes()).hexdigest(),'baselineSha256':hashlib.sha256(b.read_bytes()).hexdigest(),'members':len(n.namelist()),'differences':[{ 'path':p, 'oldSha256':hashlib.sha256(o.read(p)).hexdigest(),'newSha256':hashlib.sha256(n.read(p)).hexdigest()} for p in diffs]}
+              (r/'av-evidence/archive-delta.json').write_text(json.dumps(receipt,indent=2))
+              display='user/mods/signal-frontier/Ruleset/11-display.rul'
+              terrain='data/SF_ORIGINAL/TERRAIN/SFROOM.MCD'
+              if cell=='wall':
+                  assert diffs==[terrain],diffs
+                  x,y=n.read(terrain),o.read(terrain);want={i*62+j for i in [2,3,17,18] for j in [39,40,41]}
+                  assert len(x)==len(y)==21*62 and {i for i,(l,k) in enumerate(zip(x,y)) if l!=k}==want
+                  assert all(x[i]==255 and y[i]==4 for i in want)
+              else:
+                  assert terrain not in diffs
+                  so=o.read(display).decode();start=so.index('  - type: newBattleMenu\n');end=so.index('  - type:',start+5)
+                  old='      - id: button1\n        color: 133';new='      - id: button1\n        color: 2'
+                  assert so[start:end].count(old)==1
+                  assert n.read(display).decode()==so[:start]+so[start:end].replace(old,new)+so[end:]
+                  if cell=='palette':assert diffs==[display],diffs
+                  else:assert any(p.lower().endswith('/gmtactic1.wav') for p in diffs),diffs
+              print(json.dumps(receipt,indent=2))
+          PY
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Download original native tactical seed
+        if: matrix.cell != 'palette'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-tactical-ab
+          path: ${{ runner.temp }}/prior-native
+      - name: Download previously observed wall boundary seed
+        if: matrix.cell == 'wall'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50933558778
+          name: stock-interior-wall
+          path: ${{ runner.temp }}/wall-seed
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev xvfb xauth xdotool scrot python3-pil python3-yaml
+      - name: Exercise actual stock Escape and Return, native battle.cfg and cold reopen
+        run: |
+          set -euxo pipefail
+          PYTHONPATH=experiments/stock-campaign timeout -k 5s 160s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/native_palette_keyboard.py
+      - name: Retain every partial and terminal evidence artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-index2-keyboard
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+          retention-days: 7
