@@ -231,10 +231,27 @@ jobs:
                   s.start(saved=True)
                   # Stock timer automatically progresses; fix speed at five seconds if needed.
                   # Avoid clicks into the dogfight window. Screens before, during and after capture.
-                  for n in range(3):
-                      time.sleep(.5);av.capture(label+"-settle-"+str(n))
                   av.capture(label+"-standoff-before")
-                  s.record_pcm(label,10 if volume else 7)
+                  # Capture at 6.35s, after final evaluated 6.14s window. Keep
+                  # recording to 7s for sample count. Record monotonic times.
+                  import subprocess as sp
+                  raw=E/(label+".pcm")
+                  with raw.open("wb") as file:
+                      rec=sp.Popen(["parec","--device=oxce_avqa.monitor","--raw","--format=s16le","--rate=22050","--channels=1"],stdout=file)
+                      start=time.monotonic(); observed=None
+                      try:
+                          while time.monotonic()-start<7.0:
+                              s.healthy()
+                              if observed is None and time.monotonic()-start>=6.35:
+                                  observed=time.monotonic()-start
+                                  av.capture(label+"-scored-window-after")
+                              time.sleep(.03)
+                      finally:rec.terminate();rec.wait(timeout=5)
+                  pcm=raw.read_bytes();need(len(pcm)%2==0 and len(pcm)>=22050*2*6.2,"PCM too short")
+                  with wave.open(str(E/(label+".wav")),"wb") as w:
+                      w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(pcm)
+                  need(observed is not None,"missing scored-window bracket")
+                  result.setdefault("captureClock",{})[label]={"afterScoredWindowSeconds":observed,"totalSamples":len(pcm)//2}
                   av.capture(label+"-standoff-after")
               except Exception:
                   av.capture(label+"-failure")
