@@ -6,10 +6,16 @@ for OpenXcom Extended (OXCE). It contains no commercial *UFO Defense* or
 
 **Play the browser preview:** https://sempersupra.github.io/oxce-mod-studio/
 
+![Screenshot: Signal Frontier in the browser preview — the Geoscape chapter scene at the start of a new game, choosing the site for the first base.](docs/images/signal-frontier-geoscape.png)
+
 ## Current release
 
 **`signal-frontier-v0.1.0-preview.1` — development preview, chapters I–IV.**
 This is not a finished game. The complete game is **NOT_QUALIFIED**.
+
+- Mission source gate: `PASS_RUNTIME_UNVERIFIED`.
+
+## Verification
 
 - Game package: `signal-frontier-v0.1.0-preview.1.zip` (release asset),
   135 files, SHA-256
@@ -18,7 +24,6 @@ This is not a finished game. The complete game is **NOT_QUALIFIED**.
 - Optional Chapter IV starter saves:
   `signal-frontier-v0.1.0-preview.1-chapter-iv-starters.zip`, SHA-256
   `acd1be16f64d385974577590552aed4413b77a3478a070a4f6e547542791478e`.
-- Mission source gate: `PASS_RUNTIME_UNVERIFIED`.
 
 ## Compatibility and install
 
