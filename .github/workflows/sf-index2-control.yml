@@ -1,0 +1,77 @@
+name: Signal Frontier independent stock index 2 controls and input
+on:
+  push:
+    branches: [rdte/sf-index2-control-20261223]
+    paths: ['.github/workflows/sf-index2-control.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Fetch exact public trial
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 2c48b3af1681ded15a4f52982bc8472ad509d461
+          git worktree add --detach "$RUNNER_TEMP/old-public" 2c48b3af1681ded15a4f52982bc8472ad509d461
+      - name: Rebuild original and variant game archives
+        run: |
+          set -euxo pipefail
+          (cd signal-frontier && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build")
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          sha256sum "$RUNNER_TEMP"/{build,baseline-build}/signal-frontier-source.zip
+          echo "46ddcbebf7bb5e21f1921bf3b378d6b2a09a5aeb334ddad1b61817e07d6fd0a0  $RUNNER_TEMP/baseline-build/signal-frontier-source.zip" | sha256sum -c
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import os
+          p=Path(os.environ['RUNNER_TEMP'])
+          with ZipFile(p/'build/signal-frontier-source.zip') as a, ZipFile(p/'baseline-build/signal-frontier-source.zip') as b:
+            assert a.namelist()==b.namelist()
+            diffs=[n for n in a.namelist() if a.read(n)!=b.read(n)]
+            exact='user/mods/signal-frontier/Ruleset/11-display.rul'
+            assert diffs==[exact],diffs
+            s=b.read(exact).decode();start=s.index('  - type: newBattleMenu\n');end=s.index('  - type:',start+5)
+            old='      - id: button1\n        color: 133';new='      - id: button1\n        color: 2';block=s[start:end];assert block.count(old)==1
+            assert a.read(exact).decode()==s[:start]+block.replace(old,new)+s[end:]
+            print('PASS_ONE_EXACT_LINE_ONLY: all remaining archive payloads byte-identical')
+          PY
+      - name: Download exact previous unmodified public stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Verify runtime archive and stock binary pins, install runtime libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl1.2-dev libsdl-image1.2-dev libsdl-mixer1.2-dev libsdl-gfx1.2-dev xvfb xauth xdotool scrot python3-pil python3-yaml
+      - name: Capture actual stock menu and dropdown in two disposable profiles
+        run: |
+          set -euxo pipefail
+          PYTHONPATH=experiments/stock-campaign timeout -k 5s 180s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/native_index2_input.py
+      - name: Retain native visual and exact package witnesses
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-index2-control
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+          retention-days: 7
