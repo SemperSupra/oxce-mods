@@ -1,5 +1,8 @@
 # Signal Frontier — OXCE mods
 
+> **Provenance:** Original content — Signal Frontier: code Apache-2.0, content CC BY 4.0, by the SemperSupra contributors. Requires the OXCE engine (upstream, GPL-3.0); no upstream code or assets are included.
+> Unofficial fan project — not affiliated with or endorsed by the OpenXcom or OXCE projects.
+
 Public distribution home for **Signal Frontier**, an original standalone game
 for OpenXcom Extended (OXCE). It contains no commercial *UFO Defense* or
 *TFTD* data and needs none.
