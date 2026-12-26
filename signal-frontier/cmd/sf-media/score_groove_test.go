@@ -2,6 +2,8 @@ package main
 
 import (
 	"math"
+	"crypto/sha256"
+	"encoding/binary"
 	"math/bits"
 	"reflect"
 	"testing"
@@ -62,5 +64,39 @@ func TestOriginalScoreSynthesizedPercussion(t *testing.T) {
 			t.Fatal("duplicate percussion voice")
 		}
 		previous=a
+	}
+}
+
+func TestOriginalScoreLongForm(t *testing.T) {
+	if len(scoreDevelopment)!=len(scoreProfiles) { t.Fatal("missing or orphan development") }
+	tracks:=originalScoreTracks()
+	for _,p:=range scoreProfiles {
+		w:=tracks["SOUND/"+p.name+".wav"]
+		frames:=p.seconds*scoreRate
+		barFrames:=frames/scoreBars
+		if frames%scoreBars!=0 || p.seconds<72 || len(w)!=44+2*frames { t.Fatalf("%s duration/format",p.name) }
+		sections:=map[[32]byte]bool{}
+		for section:=0;section<3;section++ {
+			lo,hi:=section*8*barFrames,(section+1)*8*barFrames
+			key:=sha256.Sum256(w[44+2*lo:44+2*hi])
+			if sections[key] { t.Fatalf("%s duplicate section %d",p.name,section) }
+			sections[key]=true
+			bars:=map[[32]byte]bool{}
+			for b:=0;b<8;b++ {
+				a,z:=lo+b*barFrames,lo+(b+1)*barFrames
+				bars[sha256.Sum256(w[44+2*a:44+2*z])]=true
+				at:=func(i int) int { return int(int16(binary.LittleEndian.Uint16(w[44+2*i:]))) }
+				if at(a)!=0 || at(z-1)!=0 { t.Fatalf("%s discontinuity at section=%d bar=%d",p.name,section,b) }
+			}
+			if len(bars)<6 { t.Fatalf("%s section=%d lacks variation",p.name,section) }
+			var energy float64
+			for i:=lo;i<hi;i++ {
+				v:=int16(binary.LittleEndian.Uint16(w[44+2*i:]))
+				energy+=float64(v)*float64(v)
+			}
+			rms:=math.Sqrt(energy/float64(hi-lo))
+			if rms<500 || rms>7000 { t.Fatalf("%s section %d RMS=%f",p.name,section,rms) }
+			t.Logf("%s section=%d samples=%d distinctBars=%d RMS=%f",p.name,section,hi-lo,len(bars),rms)
+		}
 	}
 }
