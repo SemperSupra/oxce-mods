@@ -129,6 +129,25 @@ def contact2_modal(frame,small):
                 if not font_match(im,rect,small,label,GEO_INK):return False
             except ValueError:return False
     return True
+
+def signal_anomaly_modal(frame,small,big):
+    # Actual run 52005626008 artifact 17934785881, stock MissionDetectedState.
+    # The title and each of the three action rows must match separate exact
+    # stock-font masks in their native 2x rectangles before Cancel is allowed.
+    checks=(
+        ("SIGNAL ANOMALY DETECTED",(10,96,502,160),big),
+        ("INTERCEPT",(56,260,456,292),small),
+        ("CENTER ON SITE-TIME=5 Secs",(56,300,456,332),small),
+        ("CANCEL",(56,340,456,372),small),
+    )
+    try:
+        with Image.open(frame) as source:
+            if source.size!=(640,400):return False
+            image=source.convert('RGB')
+            return all(font_match(image,rect,font,label,BASE_INK)
+                       for label,rect,font in checks)
+    except (OSError,ValueError):
+        return False
 def normalize(text): return ' '.join(re.findall(r'[A-Z0-9]+',text.upper()))
 class Driver:
     def __init__(self,args,label,seed):
@@ -286,6 +305,69 @@ class Driver:
         if self.log.exists():shutil.copyfile(self.log,self.evidence/'openxcom.log')
         self.console.close()
 
+def resume_signal_cancel(args,initial,before):
+    checkpoint=args.checkpoint.read_bytes()
+    check(sha(checkpoint)==args.checkpoint_sha,'checkpoint digest mismatch')
+    receipt=json.loads(args.checkpoint_receipt.read_text())
+    check(receipt.get('status')=='NATIVE_VICTORY'
+          and receipt.get('deployment')==OPENING
+          and receipt.get('post_victory_sha256')==args.seed_sha
+          and receipt.get('pre_battle_sha256')==args.pre_battle_sha,
+          'checkpoint parent victory receipt is not bound to the admitted seed')
+    prior=read_state(checkpoint)
+    assert_route(prior,initial);assert_project(prior,SHELL,initial)
+    check(prior['sample']==3 and prior['shells']==5 and prior['soldiers']==3
+          and prior['scientists']==0,
+          'checkpoint is not the exact staffed P0 research start')
+    d=Driver(args,'signal-anomaly-cancel',checkpoint)
+    try:
+        check(d.wait(lambda:'OpenXcom started successfully!' in d.health(),24),
+              'startup missing')
+        check(d.wait(lambda:'Loading saved game passed as parameter' in d.health(),14),
+              'native checkpoint load request missing')
+        time.sleep(2)
+        frame=d.frame('checkpoint-loaded')
+        cancelled=False
+        if signal_anomaly_modal(frame,d.font,d.bigfont):
+            cancelled=True
+        elif contact2_modal(frame,d.font):
+            d.click(128,156)
+            frame=d.frame('after-contact-cancel')
+            cancelled=signal_anomaly_modal(frame,d.font,d.bigfont)
+        if not cancelled:
+            base_label_oracle(frame)
+            d.key('6')
+            deadline=time.monotonic()+120
+            while time.monotonic()<deadline:
+                frame=d.frame('wait-for-signal-anomaly')
+                if signal_anomaly_modal(frame,d.font,d.bigfont):
+                    cancelled=True;break
+                if contact2_modal(frame,d.font):
+                    d.click(128,156)
+                    frame=d.frame('after-contact-cancel')
+                    continue
+                base_label_oracle(frame)
+                time.sleep(.25)
+        check(cancelled,'bounded native wait ended before the exact signal-anomaly modal')
+        print('PASS_SIGNAL_ANOMALY_MODAL_STOCK_FONT_GUARDS',frame.name)
+        d.click(128,178)
+        time.sleep(.5)
+        frame=d.frame('after-signal-cancel')
+        base_label_oracle(frame)
+        d.key('1')
+        after,raw=d.snap('after-signal-cancel')
+        assert_route(after,prior);assert_project(after,SHELL,prior)
+        check(after['sample']==prior['sample'] and after['shells']==prior['shells']
+              and after['missionStats']==prior['missionStats'],
+              'cancel changed the admitted sample or opening result')
+        result={'status':'NATIVE_CANCEL_ONLY_PASS','input_checkpoint_sha256':args.checkpoint_sha,
+                'output_save_sha256':sha(raw),'input_project':prior['projects'][SHELL],
+                'output_project':after['projects'][SHELL],
+                'parent_victory_run':receipt['run_url']}
+        (args.out/'checkpoint-cancel-result.json').write_text(json.dumps(result,indent=2))
+        print('PASS_NATIVE_SIGNAL_ANOMALY_CANCEL_ONLY',json.dumps(result,sort_keys=True))
+    finally:d.close()
+
 def png_bytes(im):
     import io
     b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
@@ -294,12 +376,19 @@ def main():
     p=argparse.ArgumentParser();
     for key in ('engine','engine-data','game','seed','pre-battle','victory-receipt','out'):p.add_argument('--'+key,type=Path,required=True)
     for key in ('engine-sha','game-sha','seed-sha','pre-battle-sha'):p.add_argument('--'+key,required=True)
+    p.add_argument('--checkpoint',type=Path)
+    p.add_argument('--checkpoint-sha')
+    p.add_argument('--checkpoint-receipt',type=Path)
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
     # Receipt is an external owning-run evidence binding, not a way to create a fictional seed.
     rec=json.loads(a.victory_receipt.read_text());check(rec.get('status')=='NATIVE_VICTORY' and rec.get('post_victory_sha256')==a.seed_sha and rec.get('pre_battle_sha256')==a.pre_battle_sha and rec.get('deployment')==OPENING and rec.get('run_url'),'owning native victory receipt missing or unbound')
     before,initial=read_state(pre),read_state(seed);validate_seed(before,initial);a.out.mkdir()
+    if a.checkpoint is not None:
+        check(a.checkpoint_sha and a.checkpoint_receipt is not None,
+              'checkpoint hash and lineage receipt are required')
+        resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)
     try:
         state,_=first.start();assert_route(state,initial);check(state['sample']==initial['sample'] and state['discovered']==initial['discovered'],'cold start sample/discovery changed')

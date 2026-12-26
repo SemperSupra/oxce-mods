@@ -124,6 +124,18 @@ class Guards(unittest.TestCase):
    self.assertFalse(p.contact2_modal(out,small))
    bad=im.copy();bad.paste(bad.crop((56,236,456,260)),(56,300));bad.save(out)
    self.assertFalse(p.contact2_modal(out,small))
+  anomaly=root/'0011-modal.png'
+  self.assertTrue(p.signal_anomaly_modal(anomaly,small,big))
+  for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0010-modal.png'):
+   self.assertFalse(p.signal_anomaly_modal(root/wrong,small,big))
+  with tempfile.TemporaryDirectory() as work:
+   out=Path(work)/'negative-anomaly.png';im=Image.open(anomaly).convert('RGB')
+   bad=im.copy();bad.paste(bad.crop((56,340,456,372)),(56,300));bad.save(out)
+   self.assertFalse(p.signal_anomaly_modal(out,small,big))
+   bad=im.copy();bad.paste(bad.crop((56,260,456,292)),(56,340));bad.save(out)
+   self.assertFalse(p.signal_anomaly_modal(out,small,big))
+   bad=im.copy();bad.paste(Image.open(root/'0010-modal.png').crop((10,96,502,160)),(10,96));bad.save(out)
+   self.assertFalse(p.signal_anomaly_modal(out,small,big))
 
 
 if __name__=='__main__':unittest.main()
