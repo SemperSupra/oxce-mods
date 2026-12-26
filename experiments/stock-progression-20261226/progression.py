@@ -83,6 +83,33 @@ def assert_final(state,seed):
     assert_route(state,seed);check(set(ORDER)<=set(state['discovered']),'incomplete sample route')
     check(count_event(state)==1,'followup brief event not generated exactly once');check(followups_ready(state),'two exact detected positive-duration followups absent')
 
+RESEARCH_RECT=(468,250,556,268)
+RESEARCH_RGB_SHA='1beb782d6c86339237d07d96d9f2c520ae08adb9c1435b2e7ff1bccd9b7d9ea4'
+BASE_INK={(248,240,212),(224,220,204)}
+BASE_LABELS={
+    'RESEARCH':((384,248,640,268),'cf8407b679a2c7b7c8c9f8c1d2afda14b2993f1a0b559a4f3f1dbfc2cbdeb9ae'),
+    'GEOSCAPE':((384,378,640,398),'d33af059fd844926f8eb0b6cebbd2aefd5b5cad3d73b242bb2a0b942289c1cba'),
+}
+def base_label_oracle(frame):
+    # Independent parent-derived exact masks of two separate controls.
+    with Image.open(frame) as source:
+        check(source.size==(640,400),'wrong base viewport')
+        im=source.convert('RGB')
+        for label,(rect,expected) in BASE_LABELS.items():
+            digest=sha(bytes(int(pixel in BASE_INK) for pixel in im.crop(rect).getdata()))
+            check(digest==expected,f'Base label mask refused {label} {digest}')
+    return True
+
+def research_pixel_oracle(frame):
+    # Measured actual stock base screen (runner 51985112321 artifact 17926159562).
+    # Fail closed: exact viewport, exact RGB crop at fixed control location.
+    with Image.open(frame) as source:
+        check(source.size==(640,400),'wrong research viewport')
+        digest=sha(source.convert('RGB').crop(RESEARCH_RECT).tobytes())
+    check(digest==RESEARCH_RGB_SHA,f'Research pixel oracle refused {digest}')
+    base_label_oracle(frame)
+    return digest
+
 def normalize(text): return ' '.join(re.findall(r'[A-Z0-9]+',text.upper()))
 class Driver:
     def __init__(self,args,label,seed):
@@ -172,7 +199,7 @@ class Driver:
         label=LABELS[topic]
         # Stock exact-source controls; label guard before each consequential click.
         self.require('BASES',(257,12,320,23),7);self.click(284,17)
-        self.require('RESEARCH',(190,119,319,136),7);self.click(251,129)
+        frame=self.frame('research-button-pixels');digest=research_pixel_oracle(frame);print('PASS_RESEARCH_RGB_ORACLE',digest);self.click(251,129)
         self.require('CURRENT RESEARCH');self.require('NEW PROJECT',(8,176,156,192),7);self.click(80,184)
         self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7)
         # Read each candidate visible row individually: no fuzzy or first-row action.
@@ -187,7 +214,7 @@ class Driver:
         # New-list then research then base. Require actual observed screen each time.
         self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7);self.click(215,154)
         self.require('CURRENT RESEARCH');self.click(238,184)
-        self.require('GEOSCAPE',(192,188,320,200),7);self.click(251,194)
+        frame=self.frame('base-return-pixels');base_label_oracle(frame);print('PASS_BASE_RETURN_MASKS');self.click(251,194)
         state,_=self.safe_snap('staffed-'+topic);assert_project(state,topic,prior);return state
     def advance(self,prior,topic=None):
         # Research needs daily ticks. One explicitly bounded pulse at 1-day

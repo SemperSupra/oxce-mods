@@ -1,4 +1,4 @@
-# Bounded retry: screenshot-derived exact BASES button crop only.
+# Bounded continuation: qualify prior actual Research RGB guard and negative controls.
 name: Signal Frontier native recovered-sample progression
 on:
   push:
@@ -28,6 +28,10 @@ jobs:
       PRE_ARTIFACT_ID: 17925744418
       PRE_ARTIFACT_SHA: eadfbe6dac9b816f3775c870c184f5ec4c4836061064401290abcb0bf3882a6a
       PRE_SHA: 094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677
+      RESEARCH_RUN_ID: 51985112321
+      RESEARCH_ARTIFACT_ID: 17926159562
+      RESEARCH_ARTIFACT: progression-native-recovered-sample
+      RESEARCH_ARTIFACT_SHA: c1d68c8f008e11b58fd02f3f2f61053aaab5b47d6bef2fc98f9a7c656e3cf199
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -113,7 +117,7 @@ jobs:
           for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA'):
               if not re.fullmatch(r'[0-9a-f]{64}',os.environ[k]): raise RuntimeError(k+' not set to verified sha256')
           PYVERIFY
-          for stamp in VICTORY PRE; do
+          for stamp in VICTORY PRE RESEARCH; do
             id_var="${stamp}_ARTIFACT_ID"; sha_var="${stamp}_ARTIFACT_SHA"; run_var="${stamp}_RUN_ID"; name_var="${stamp}_ARTIFACT"
             gh api "repos/SemperSupra/oxce-mods/actions/artifacts/${!id_var}" > "$RUNNER_TEMP/$stamp-artifact.json"
             jq -e --arg sha "sha256:${!sha_var}" --arg id "${!run_var}" --arg name "${!name_var}" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/$stamp-artifact.json"
@@ -134,6 +138,14 @@ jobs:
           run-id: ${{ env.PRE_RUN_ID }}
           name: ${{ env.PRE_ARTIFACT }}
           path: ${{ runner.temp }}/pre-battle
+      - name: Download prior observed Research-screen evidence
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: ${{ env.RESEARCH_RUN_ID }}
+          name: ${{ env.RESEARCH_ARTIFACT }}
+          path: ${{ runner.temp }}/research-oracle
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -151,6 +163,8 @@ jobs:
         run: |
           set -euxo pipefail
           echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          export RESEARCH_ORACLE_DIR="$RUNNER_TEMP/research-oracle/progression-observer/progression/evidence"
+          test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-guard.png"
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -B - <<'PYSEED'

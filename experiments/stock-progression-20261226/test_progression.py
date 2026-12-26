@@ -1,5 +1,7 @@
 """Parser/guard unit tests only; synthetic dicts never used as native inputs."""
-import copy, unittest, yaml
+import copy, os, tempfile, unittest, yaml
+from pathlib import Path
+from PIL import Image
 import progression as p
 
 class Guards(unittest.TestCase):
@@ -55,4 +57,23 @@ class Guards(unittest.TestCase):
  def test_mission_history_preserved(self):
   seed,now=self.final_state();now['missionStats']=[]
   with self.assertRaises(RuntimeError):p.assert_final(now,seed)
+ @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
+ def test_actual_research_pixel_oracle(self):
+  root=Path(os.environ['RESEARCH_ORACLE_DIR'])
+  actual=root/'0002-guard.png'
+  self.assertEqual(p.research_pixel_oracle(actual),p.RESEARCH_RGB_SHA)
+  self.assertTrue(p.base_label_oracle(actual))
+  with self.assertRaises(RuntimeError):p.base_label_oracle(root/'0001-guard.png')
+  with self.assertRaises(RuntimeError):p.research_pixel_oracle(root/'0001-guard.png')
+  im=Image.open(actual).convert('RGB')
+  with tempfile.TemporaryDirectory() as work:
+   neg=Path(work)/'negative.png'
+   for rect in [(468,224,556,242),(468,276,556,294),(468,302,556,320),(468,328,556,346)]:
+    x=im.copy();x.paste(x.crop(rect),p.RESEARCH_RECT[:2]);x.save(neg)
+    with self.assertRaises(RuntimeError):p.research_pixel_oracle(neg)
+   x=im.copy();x.paste(x.crop((384,274,640,294)),(384,378));x.save(neg)
+   with self.assertRaises(RuntimeError):p.base_label_oracle(neg)
+   with self.assertRaises(RuntimeError):p.research_pixel_oracle(neg)
+   x=im.copy();old=x.getpixel((468,250));x.putpixel((468,250),(0,0,0) if old!=(0,0,0) else (255,255,255));x.save(neg)
+   with self.assertRaises(RuntimeError):p.research_pixel_oracle(neg)
 if __name__=='__main__':unittest.main()
