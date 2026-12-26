@@ -1,0 +1,104 @@
+name: Signal Frontier isolated audio composition source gate
+on:
+  push:
+    branches: [rdte/sf-audio-compose-20261226]
+    paths: ['.github/workflows/sf-audio-compose-source.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact public source refs and assert only the composition delta
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/old-public" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess as sp
+          from pathlib import Path
+          R=Path(os.environ["RUNNER_TEMP"]);E=R/"av-evidence";B=R/"old-public"
+          paths=["signal-frontier/cmd/sf-media/sound_catalog.go","signal-frontier/cmd/sf-media/sound_catalog_test.go","signal-frontier/cmd/sf-media/main.go","signal-frontier/cmd/sf-media/environment_audio.go","signal-frontier/user/mods/signal-frontier/Ruleset/10-core.rul","signal-frontier/user/mods/signal-frontier/Ruleset/35-tactical.rul"]
+          diffs=sp.check_output(["git","diff","--name-only","ed9bc611cec479bc4ba0489eed6d94116abde89c","--","signal-frontier"]).decode().splitlines()
+          assert sorted(diffs)==sorted(paths),diffs
+          # Exact previously observed SFX generator, test and rule blobs.
+          expected={paths[0]:"1c612f9f8f70424f359a85c5d0d0c17d4f96c263",paths[1]:"6305796206cf8c391efc9033674d14141dfa51b0",paths[4]:"5da792ff73bd6007473874a4fe470f7221b7ea8e"}
+          for p,h in expected.items():assert sp.check_output(["git","hash-object",p]).decode().strip()==h,p
+          # Exact environment lowering, except explicit ID remapping; and exact source rule delta.
+          terrain=paths[5]; old=(B/terrain).read_bytes(); marker=b"  - name: SF_RELAY\n"
+          assert old.count(marker)==1 and Path(terrain).read_bytes()==old.replace(marker,marker+b"    ambience: 41\n    ambientVolume: 0.65\n")
+          core=paths[4];old=(B/core).read_bytes();marker=b"  - type: STR_SF_SURVEY_TOOL\n"
+          assert old.count(marker)==1 and Path(core).read_bytes()==old.replace(marker,marker+b"    fireSound: 40\n")
+          main=paths[2];old=(B/main).read_bytes();hook=b'for p, b := range soundCatalogs() {\n\t\tout[p] = b\n\t}'
+          assert old.count(hook)==1 and Path(main).read_bytes()==old.replace(hook,hook+b'\n\tout["SOUND/SAMPLE2.CAT"] = appendRelayAmbience(out["SOUND/SAMPLE2.CAT"])')
+          rec={"baseline":"ed9bc611cec479bc4ba0489eed6d94116abde89c","sfxDonor":"e42d24505d3c7e52378bb9350588c8e2f0a5a96d","environmentDonor":"e7cf5efac6f0326c7c5bebc7725ed09d6ad1d48a","head":os.environ["GITHUB_SHA"],"bindings":{"STR_SF_SURVEY_TOOL":40,"SF_RELAY":41},"sourceDiffs":[{"path":p,"sha256":hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in diffs],"state":"COMPOSITION_SOURCE_PENDING"}
+          (E/"source-composition.json").write_text(json.dumps(rec,indent=2))
+          (E/"source-composition.diff").write_bytes(sp.check_output(["git","diff","ed9bc611cec479bc4ba0489eed6d94116abde89c","--","signal-frontier"]))
+          PY
+      - name: Existing deterministic source tests and strict source pipeline
+        run: |
+          set -euxo pipefail
+          cd signal-frontier
+          GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS='' go test -v ./cmd/sf-media | tee "$RUNNER_TEMP/av-evidence/go-tests.txt"
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build"
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          cp "$RUNNER_TEMP/build/pipeline-receipt.json" "$RUNNER_TEMP/av-evidence/"
+      - name: Check exact 42-entry composed CAT, held-out payloads and rule identities
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,struct
+          from pathlib import Path
+          from zipfile import ZipFile
+          R=Path(os.environ["RUNNER_TEMP"]);E=R/"av-evidence"
+          old=R/"baseline-build/signal-frontier-source.zip";new=R/"build/signal-frontier-source.zip"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          baseline="c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70"
+          pulse="94eb4b60b618a2d531516d9b89024a8e452fa968de20c139038f785a21a5d9b5"
+          loop="e9bea588930caaa7c2786f193bf22a3426626d1140e419f9341819cd02749155"
+          cat="data/SF_ORIGINAL/SOUND/SAMPLE2.CAT"
+          core="user/mods/signal-frontier/Ruleset/10-core.rul"
+          terrain="user/mods/signal-frontier/Ruleset/35-tactical.rul"
+          def cues(b):
+              index=struct.unpack_from("<I",b)[0];assert index%8==0
+              n=index//8; pos=index; out=[]
+              for i in range(n):
+                  p,z=struct.unpack_from("<II",b,i*8)
+                  assert p==pos and z>=44 and p+1+z<=len(b) and b[p]==0 and b[p+1:p+5]==b"RIFF"
+                  w=b[p+1:p+1+z];assert struct.unpack_from("<I",w,4)[0]==len(w)-8
+                  out.append(w);pos=p+1+z
+              assert pos==len(b)
+              return out
+          with ZipFile(old) as a, ZipFile(new) as b:
+              assert sha(old.read_bytes())==baseline
+              assert a.namelist()==b.namelist() and len(a.namelist())==135
+              diff=[p for p in a.namelist() if a.read(p)!=b.read(p)]
+              assert set(diff)=={cat,core,terrain},diff
+              prev,nxt=cues(a.read(cat)),cues(b.read(cat))
+              assert len(prev)==40 and len(nxt)==42 and prev==nxt[:40]
+              assert sha(nxt[40])==pulse and sha(nxt[41])==loop
+              assert b.read(core)==a.read(core).replace(b"  - type: STR_SF_SURVEY_TOOL\n",b"  - type: STR_SF_SURVEY_TOOL\n    fireSound: 40\n")
+              assert b.read(terrain)==a.read(terrain).replace(b"  - name: SF_RELAY\n",b"  - name: SF_RELAY\n    ambience: 41\n    ambientVolume: 0.65\n")
+              (E/"survey-pulse-40.wav").write_bytes(nxt[40]);(E/"relay-environment-41.wav").write_bytes(nxt[41])
+              result={"status":"PASS_COMPOSITION_SOURCE_ONLY_NATIVE_HOLD","baseline":baseline,"candidate":sha(new.read_bytes()),"members":len(a.namelist()),"changed":[{"path":p,"before":sha(a.read(p)),"after":sha(b.read(p))} for p in diff],"battleSamplesBefore":40,"battleSamplesAfter":42,"preservedPayloads":40,"surveyPulse40":pulse,"relayAmbience41":loop,"score":"UNCHANGED_BASELINE","native":"NOT_RUN","adoption":"HOLD"}
+              (E/"composition-result.json").write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2),flush=True)
+          PY
+      - name: Preserve source candidate and evidence (not adoption)
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: isolated-audio-composition-source-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+            ${{ runner.temp }}/build/signal-frontier-source.zip
+          retention-days: 7
