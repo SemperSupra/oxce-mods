@@ -1,4 +1,4 @@
-name: Signal Frontier stock opening-site retention explicit skip-intro diagnostic
+name: Signal Frontier stock default intro and retained opening qualification
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [baseline, duration]
+        cell: [duration]
     env:
       CELL: ${{ matrix.cell }}
     steps:
@@ -30,7 +30,7 @@ jobs:
           git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git 56fdd28853d2545d720d7626e801cff7e5d1a10c
           git -C "$RUNNER_TEMP/studio" checkout -q --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = 56fdd28853d2545d720d7626e801cff7e5d1a10c
-      - name: Build exact deployed game and isolated duration candidate
+      - name: Build exact deployed game and isolated intro plus duration candidate
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/campaign-opening-evidence"
@@ -46,9 +46,14 @@ jobs:
           old=b"  - &sfRelay\n    type: STR_SF_RELAY\n    terrains: [SF_RELAY]\n"
           assert s.count(old)==1 and b"duration:" not in s.split(b"  - &sfRelay\n",1)[1].split(b"  - type:",1)[0]
           p.write_bytes(s.replace(old,old+b"    duration: [72, 72]\n",1))
+          q=Path("user/mods/signal-frontier/Ruleset/10-core.rul")
+          core=q.read_bytes()
+          intro=b"\n# Original standalone master intentionally starts directly at the menu.\ncutscenes:\n  - type: intro\n"
+          assert b"cutscenes:" not in core
+          q.write_bytes(core+intro)
           PY
             git diff > "$RUNNER_TEMP/campaign-opening-evidence/source-delta.patch"
-            test "$(git diff --name-only | wc -l)" = 1
+            test "$(git diff --name-only | wc -l)" = 2
             python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
             cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
             python3 - <<'PY'
@@ -60,8 +65,11 @@ jobs:
           with ZipFile(a) as old,ZipFile(b) as new:
               assert old.namelist()==new.namelist()
               changed=[p for p in old.namelist() if old.read(p)!=new.read(p)]
-              assert changed==["user/mods/signal-frontier/Ruleset/35-tactical.rul"],changed
-              p=changed[0]
+              assert sorted(changed)==["user/mods/signal-frontier/Ruleset/10-core.rul","user/mods/signal-frontier/Ruleset/35-tactical.rul"],changed
+              q="user/mods/signal-frontier/Ruleset/10-core.rul"
+              intro=b"\n# Original standalone master intentionally starts directly at the menu.\ncutscenes:\n  - type: intro\n"
+              assert old.read(q)+intro==new.read(q)
+              p="user/mods/signal-frontier/Ruleset/35-tactical.rul"
               before=old.read(p); after=new.read(p)
               needle=b"    type: STR_SF_RELAY\n    terrains: [SF_RELAY]\n"
               assert before.count(needle)==1 and before.replace(needle,needle+b"    duration: [72, 72]\n",1)==after
@@ -100,7 +108,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: opening-retention-${{ matrix.cell }}
+          name: default-intro-opening-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png

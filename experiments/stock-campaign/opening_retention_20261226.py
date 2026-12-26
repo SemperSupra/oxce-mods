@@ -19,7 +19,7 @@ def main():
     with ZipFile(CONTENT) as z: z.extractall(p)
     for folder in ("common","standard"):
         shutil.copytree(ROOT/"oxce-src/bin"/folder,p/"data"/folder)
-    (p/"config/options.cfg").write_text("options:\n  fullscreen: false\n  playIntro: false\n  musicVolume: 0\n  soundVolume: 0\n  customInitialBase: false\nmods:\n  - id: signal-frontier\n    active: true\n")
+    (p/"config/options.cfg").write_text("options:\n  fullscreen: false\n  musicVolume: 0\n  soundVolume: 0\n  customInitialBase: false\nmods:\n  - id: signal-frontier\n    active: true\n")
     saves=p/"user/signal-frontier"
     saves.mkdir(exist_ok=True)
     quick=saves/"_quick_.asav"
@@ -33,7 +33,7 @@ def main():
             return log.read_text(errors="replace") if log.exists() else ""
         def healthy():
             check(proc.poll() is None,"early process exit")
-            check(not any(bad in observe() for bad in ("[FATAL]","[ERROR]","cutscene definition empty")),"stock log error")
+            check(not any(bad in observe() for bad in ("[FATAL]","[ERROR]")),"stock log error")
         def wait(ready,reason,seconds=12):
             end=time.monotonic()+seconds
             while time.monotonic()<end:
@@ -85,7 +85,8 @@ def main():
         try:
             wait(lambda:"OpenXcom started successfully!" in observe(),"no startup",18)
             time.sleep(1.25)
-            print("DIAGNOSTIC_ONLY stock playIntro=false; default launch failure preserved")
+            wait(lambda:"cutscene definition empty: intro" in observe(),"stock default intro path not witnessed",10)
+            print("PASS_NATIVE_DEFAULT_INTRO_NOOP_RULE_MENU")
             time.sleep(1.6); frame("menu")
             click(108,99); frame("difficulty")
             click(116,171); frame("placement")
@@ -99,6 +100,7 @@ def main():
             command("key","Return"); time.sleep(.9)
             frame("named-base")
             base=snapshot("baseline")
+            check(b"playIntro: true" in (p/"baseline-0.sav").read_bytes() if (p/"baseline-0.sav").exists() else any(b"playIntro: true" in f.read_bytes() for f in p.glob("baseline-*.sav")),"stock default playIntro true not saved")
             print("PASS_NATIVE_NEW_CAMPAIGN_BASE",json.dumps(base,sort_keys=True))
             if base["opening_detected"]: raise RuntimeError("unexpected opening already present before pulses")
             # Short pulse at 5-minute speed then immediate slow speed; actual saved gaps are bounded.
