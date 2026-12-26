@@ -112,7 +112,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
           run-id: 51449138586
-          name: score-sustain-strategic-1
+          name: score-state-strategic-1
           path: ${{ runner.temp }}/prior-strategic
       - name: Verify native runtime and prepare libraries
         run: |
@@ -270,7 +270,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: score-state-${{ matrix.cell }}-${{ github.run_attempt }}
+          name: score-sustain-${{ matrix.cell }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/av-evidence
             ${{ runner.temp }}/build/logs
