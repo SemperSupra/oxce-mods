@@ -183,6 +183,7 @@ items:
     power: 16
     damageType: 1
   - type: STR_SF_SURVEY_TOOL
+    fireSound: 40
     costBuy: 1000
     costSell: 500
     # 120..127: directional sensor wand and folded instrument case
