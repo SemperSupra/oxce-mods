@@ -1,0 +1,294 @@
+name: Signal Frontier refined original stock score states
+on:
+  push:
+    branches: [rdte/sf-score-voicing-20261226]
+    paths: ['.github/workflows/sf-stock-score-voicing-states.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    name: ${{ matrix.cell }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [strategic, tactical]
+    env:
+      CELL: ${{ matrix.cell }}
+    steps:
+      - name: Fetch exact baseline and public donor, overlay only the selected source cell
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/old-public" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/isolated" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+          python3 - <<'PY'
+          import json,os,subprocess as sp
+          from pathlib import Path
+          R=Path(os.environ['RUNNER_TEMP']); cell=os.environ['CELL']
+          records=json.loads('''[{"p":"cmd/sf-media/original_score.go","donor":"6537e3e0bbfb7770914d3d0dbdfc5bb1368321a2","baseline":"e78328c9763d2528354a630074d95b2269926e04"},{"p":"cmd/sf-media/score_groove_test.go","donor":"50f09fe2b914e125f920df2fc09e24cd791fb359"}]''')
+          chosen=records
+          def git(args,cwd=None):
+              return sp.check_output(['git',*args],cwd=cwd).decode().strip()
+          donor='1f4e067343f1831926c0fb27cb86a8c2cf4f0efa'
+          # Donor as an explicit commit, not whatever branch happens to be current.
+          sp.run(['git','fetch','--depth','1','https://github.com/SemperSupra/oxce-mods.git',donor],check=True)
+          candidate=R/'isolated'
+          for item in chosen:
+              p='signal-frontier/'+item['p']; out=candidate/p
+              if 'baseline' in item: assert git(['hash-object',p],candidate)==item['baseline'],p
+              else: assert not out.exists(),p
+              assert git(['rev-parse',donor+':'+p])==item['donor'],p
+              out.parent.mkdir(parents=True,exist_ok=True)
+              out.write_bytes(sp.check_output(['git','show',donor+':'+p]))
+              assert git(['hash-object',p],candidate)==item['donor'],p
+          sp.run(['git','add','-N','.'],cwd=candidate,check=True)
+          names=git(['diff','--name-only'],candidate).splitlines()
+          assert sorted(names)==sorted('signal-frontier/'+n['p'] for n in chosen),names
+          (R/'av-evidence/source-cell.json').write_text(json.dumps({'base':'ed9bc611cec479bc4ba0489eed6d94116abde89c','donor':donor,'cell':cell,'files':chosen},indent=2))
+          PY
+      - name: Run existing source qualification, build both isolated and baseline archives
+        run: |
+          set -euxo pipefail
+          (cd "$RUNNER_TEMP/isolated/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build")
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $RUNNER_TEMP/baseline-build/signal-frontier-source.zip" | sha256sum -c
+          python3 - <<'PY'
+          import json,os,hashlib
+          from zipfile import ZipFile
+          from pathlib import Path
+          r=Path(os.environ['RUNNER_TEMP']); cell=os.environ['CELL']
+          a=r/'build/signal-frontier-source.zip'; b=r/'baseline-build/signal-frontier-source.zip'
+          with ZipFile(a) as n,ZipFile(b) as o:
+              assert n.namelist()==o.namelist()
+              diffs=[p for p in n.namelist() if n.read(p)!=o.read(p)]
+              receipt={'cell':cell,'candidateSha256':hashlib.sha256(a.read_bytes()).hexdigest(),'baselineSha256':hashlib.sha256(b.read_bytes()).hexdigest(),'members':len(n.namelist()),'differences':[{ 'path':p, 'oldSha256':hashlib.sha256(o.read(p)).hexdigest(),'newSha256':hashlib.sha256(n.read(p)).hexdigest()} for p in diffs]}
+              (r/'av-evidence/archive-delta.json').write_text(json.dumps(receipt,indent=2))
+              expected={'gmgeo1.wav','gmtactic1.wav','gminter.wav','gmenbase.wav'}
+              assert len(n.namelist())==135 and len(diffs)==4 and {Path(p).name.lower() for p in diffs}==expected,diffs
+              assert all(p.startswith('data/SF_ORIGINAL/SOUND/') for p in diffs),diffs
+              import io,wave,struct
+              score={}
+              for p in diffs:
+                  payload=n.read(p)
+                  with wave.open(io.BytesIO(payload)) as f:
+                      assert (f.getnchannels(),f.getsampwidth(),f.getframerate())==(1,2,22050),p
+                      duration=72 if Path(p).name=="gminter.wav" else 96
+                      assert f.getnframes()==duration*22050,p
+                      raw=f.readframes(f.getnframes())
+                      assert struct.unpack_from('<h',raw,0)==(0,) and struct.unpack_from('<h',raw,len(raw)-2)==(0,),p
+                      score[p]={'seconds':duration,'frames':f.getnframes(),'sha256':hashlib.sha256(payload).hexdigest()}
+              (r/'av-evidence/score-formats.json').write_text(json.dumps(score,indent=2))
+              print(json.dumps(receipt,indent=2))
+          PY
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Download original native tactical seed
+        if: matrix.cell == 'tactical'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-tactical-ab
+          path: ${{ runner.temp }}/prior-native
+      - name: Download exact prior short score references
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51449138586
+          name: score-state-strategic-1
+          path: ${{ runner.temp }}/prior-short
+      - name: Download exact prior long score references
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51981244900
+          name: score-intercept-1
+          path: ${{ runner.temp }}/prior-long
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Native score state and held-out track identity
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          cat > "$RUNNER_TEMP/native_score_states.py" <<'PY'
+          import json, os, hashlib, wave, shutil
+          from pathlib import Path
+          from zipfile import ZipFile
+          import numpy as np
+          import native_av_wall as av
+          import native_tactical_ab as ab
+          R,E=av.ROOT,av.EVIDENCE
+          CELL=os.environ["CELL"]
+          OLD=R/"baseline-build/signal-frontier-source.zip"; NEW=R/"build/signal-frontier-source.zip"
+          result={"cell":CELL,"stock":av.sha(av.STOCK),"old":av.sha(OLD),"new":av.sha(NEW),"cases":{},"status":"NOT_QUALIFIED"}
+          def need(x,reason): av.require(x,reason)
+          def checkpoint():
+              (E/"score-state-result.json").write_text(json.dumps(result,indent=2))
+              print("SCORE_STATE",json.dumps(result),flush=True)
+          def wave_samples(p):
+              with wave.open(str(p),"rb") as f:
+                  need(f.getsampwidth()==2,"unexpected format")
+                  n=f.readframes(f.getnframes());rate=f.getframerate()
+                  a=np.frombuffer(n,dtype="<i2").astype(float).reshape(-1,f.getnchannels()).mean(axis=1)
+              if rate!=22050:
+                  a=np.interp(np.arange(int(len(a)*22050/rate))*rate/22050,np.arange(len(a)),a)
+              return a
+          fftcache={}
+          def correlate(reference,observed):
+              observed=observed-observed.mean();n=len(observed); m=len(reference)
+              L=1 << (m+n-2).bit_length()
+              key=(id(reference),n)
+              if key not in fftcache:
+                  c=np.r_[0,np.cumsum(reference)];d=np.r_[0,np.cumsum(reference**2)]
+                  sums=c[n:]-c[:-n];energy=d[n:]-d[:-n]-sums*sums/n
+                  fftcache[key]=(np.fft.rfft(reference,L),np.sqrt(np.clip(energy,1e-8,None)))
+              spectrum,scale=fftcache[key]
+              x=np.fft.irfft(spectrum*np.fft.rfft(observed[::-1],L),L)[n-1:m]
+              denom=scale*np.sqrt(np.sum(observed**2))
+              return float(np.max(x/denom))
+          def evaluate(label,expected=None):
+              p=E/(label+".wav");pcm=E/(label+".pcm")
+              with wave.open(str(p),"rb") as f: need(f.readframes(f.getnframes())==pcm.read_bytes(),"WAV/raw mismatch")
+              raw=wave_samples(p)
+              rec={"pcm":av.sha(pcm),"samples":len(raw),"peak":float(np.max(np.abs(raw)))}
+              if expected:
+                  windows=[]
+                  for i in range(10):
+                      pos=int((1+i*.55)*22050);x=raw[pos:pos+4096]
+                      need(len(x)==4096 and np.std(x)>20,"insufficient active window "+label)
+                      coeff={k:correlate(v,x) for k,v in refs.items()}
+                      windows.append({"offset":pos,**coeff})
+                  rec["windows"]=windows
+                  target="new-"+expected
+                  other=[k for k in refs if k!=target]
+                  rec["target"]=target
+                  rec["min_reference_match"]=min(w[target] for w in windows)
+                  rec["margin_windows"]=sum(w[target]>max(w[k] for k in other)+.01 for w in windows)
+                  rec["pass"]=rec["min_reference_match"]>.98 and rec["margin_windows"]>=8 and 100<rec["peak"]<32767
+              else:
+                  rec["pass"]=rec["peak"]==0 and len(raw)>=88200
+              result["cases"][label]=rec;checkpoint()
+              need(rec["pass"],"native identity or mute negative control failed "+label)
+          refs={}
+          for label,pack in (("old",OLD),("new",NEW)):
+              with ZipFile(pack) as z:
+                  for track in ("gmgeo1","gmtactic1","gminter","gmenbase"):
+                      names=[n for n in z.namelist() if n.lower().endswith("/"+track+".wav")]
+                      need(len(names)==1,"missing unique score "+track)
+                      key=label+"-"+track
+                      p=E/(key+"-reference.wav");p.write_bytes(z.read(names[0]));refs[key]=wave_samples(p)
+          prior_archives={"short":"242a07d851ca92c33512492770a824869f5a739f0521d96ea6c83c404f58e12f","long":"0e7695ad2ca64eed21731321d87f15ba9fe032394696d96ea8607069ba8901f0"}
+          result["previous_refs"]={}
+          for label,archive in prior_archives.items():
+              d=R/("prior-"+label)/"av-evidence"
+              receipt=json.loads((d/"archive-delta.json").read_text())
+              need(receipt["candidateSha256"]==archive,"previous "+label+" wrong archive")
+              for track in ("gmgeo1","gmtactic1","gminter","gmenbase"):
+                  p=d/("new-"+track+"-reference.wav")
+                  hashes=[x["newSha256"] for x in receipt["differences"] if x["path"].endswith("/"+track+".wav")]
+                  need(hashes==[av.sha(p)],"previous reference hash mismatch "+label+track)
+                  key=label+"-"+track;refs[key]=wave_samples(p)
+                  result["previous_refs"][key]={"archive":archive,"sha256":hashes[0]}
+          errors={}
+          def attempt(label,fn):
+              try: return fn()
+              except Exception as e:
+                  errors[label]=str(e);result["errors"]=errors;checkpoint()
+          def fresh(label,volume):
+              av.CONTENT=NEW
+              seed=av.scenario(label,volume,"campaign")
+              result.setdefault("save_hashes",{})[label]=av.sha(seed)
+              checkpoint()
+              evaluate(label,"gmgeo1" if volume else None)
+              return seed
+          def cold(label,volume,seed,geo):
+              s=ab.Session(label,NEW,volume,seed)
+              try:
+                  s.start(saved=True)
+                  if geo:
+                      av.command("key","F5")
+                      s.wait(lambda:s.quick.is_file() and s.quick.stat().st_size>0,"strategic cold F5 absent",7)
+                      out=E/(label+"-initial.sav");shutil.copyfile(s.quick,out)
+                      import yaml
+                      a,b=list(yaml.safe_load_all(seed.read_bytes()))
+                      h,q=list(yaml.safe_load_all(out.read_bytes()))
+                      need(h["version"]==a["version"] and h["mods"]==a["mods"] and not q.get("battleGame"),"wrong stock strategic load")
+                      need([(x.get("name"),x.get("lon"),x.get("lat")) for x in q["bases"]]==[(x.get("name"),x.get("lon"),x.get("lat")) for x in b["bases"]],"strategic base identity changed")
+                  else:
+                      s.f5(label+"-initial");out=s.last
+                  result.setdefault("save_hashes",{})[label]=av.sha(out);checkpoint()
+                  s.record_pcm(label,10 if volume else 7)
+              finally:s.stop()
+              evaluate(label,("gmgeo1" if geo else "gmtactic1") if volume else None)
+          try:
+              if CELL=="strategic":
+                  attempt("strategic-fresh-active",lambda:fresh("strategic-fresh-active",80))
+                  attempt("strategic-fresh-muted",lambda:fresh("strategic-fresh-muted",0))
+                  seed=E/"strategic-fresh-active.sav"
+                  if seed.is_file():
+                      attempt("strategic-cold-active",lambda:cold("strategic-cold-active",80,seed,True))
+                      attempt("strategic-cold-muted",lambda:cold("strategic-cold-muted",0,seed,True))
+                  else:errors["strategic-cold"]="No native fresh seed"
+                  required={"strategic-fresh-active","strategic-fresh-muted","strategic-cold-active","strategic-cold-muted"}
+              elif CELL=="tactical":
+                  seed=R/"prior-native/av-evidence/prepare-start.sav"
+                  need(av.sha(seed)=="4cfae34c856a59e850c7b88ab9231cfedec8df52e21d933aea840c8e5165d125","wrong tactical seed")
+                  attempt("tactical-active",lambda:cold("tactical-active",80,seed,False))
+                  attempt("tactical-muted",lambda:cold("tactical-muted",0,seed,False))
+                  required={"tactical-active","tactical-muted"}
+              else:raise RuntimeError("unsupported cell")
+              need(not errors and required==set(result["cases"]) and all(c["pass"] for c in result["cases"].values()),"incomplete native state matrix")
+              result["status"]="PASS_SCOPED_NATIVE_STATE_NOT_HUMAN_LISTENING"
+          except Exception as e:
+              result["error"]=str(e);raise
+          finally:checkpoint()
+          PY
+          PYTHONPATH="$PWD/experiments/stock-campaign" timeout -k 5s 360s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/native_score_states.py"
+      - name: Retain every partial and terminal evidence artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: score-voicing-state-${{ matrix.cell }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+          retention-days: 7
