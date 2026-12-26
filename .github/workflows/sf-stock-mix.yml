@@ -1,0 +1,90 @@
+name: Signal Frontier stock integrated soundscape mix
+on:
+  push:
+    branches: [rdte/sf-stock-mix-20261226]
+    paths: ['.github/workflows/sf-stock-mix.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Fetch exact public composition and native harness
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git e0ab92a382d794a1e43aaa4d80d5439714199e33
+          test -z "$(git diff --name-only e0ab92a382d794a1e43aaa4d80d5439714199e33 -- signal-frontier)"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 92aaeb6ec14863a01df7df979df138dd3eff2900
+          git worktree add --detach "$RUNNER_TEMP/harness" 92aaeb6ec14863a01df7df979df138dd3eff2900
+          mkdir -p "$RUNNER_TEMP/av-evidence" "$RUNNER_TEMP/build"
+      - name: Download exact qualified composition source result
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51982673975
+          name: isolated-audio-composition-source-1
+          path: ${{ runner.temp }}/composition
+      - name: Verify published composition package pin
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo '541bd9e83c6cf22c3b5f2f8d3893b7e623643fe47ce35cecca3e0c864135620b  composition/build/signal-frontier-source.zip' | sha256sum -c
+          cp composition/build/signal-frontier-source.zip build/
+          cp composition/av-evidence/composition-result.json av-evidence/
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"av-evidence/composition-result.json"
+          v=json.loads(p.read_bytes())
+          assert v["status"]=="PASS_COMPOSITION_SOURCE_ONLY_NATIVE_HOLD" and v["battleSamplesAfter"]==42 and v["preservedPayloads"]==40
+          PY
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Four actual stock gameplay mix arms with native seed and volume controls
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          cp experiments/stock-campaign/native_mix.py "$RUNNER_TEMP/av-evidence/"
+          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign:$RUNNER_TEMP/harness/experiments/stock-starters" OPENBLAS_NUM_THREADS=1 timeout -k 5s 430s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/av-evidence/native_mix.py"
+      - name: Retain partial and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-mix-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/av-evidence
+          retention-days: 7
