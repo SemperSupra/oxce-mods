@@ -1,4 +1,4 @@
-name: Signal Frontier native relay combat corrected input and settle observer
+name: Signal Frontier native relay genuine stable turn3 continuation
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -95,8 +95,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
-          run-id: 51980664163
-          name: opening-tactical-duration
+          run-id: 51982728470
+          name: opening-victory-duration
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         run: |
@@ -121,7 +121,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: opening-victory-${{ matrix.cell }}
+          name: opening-victory-continuation-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png

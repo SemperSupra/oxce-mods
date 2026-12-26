@@ -8,7 +8,7 @@ from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
 EXPECTED_GAME="164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187"
-EXPECTED_SEED="5f6cebc045b033e470f92365345f75638bc6135f0003feba4f2a99c3e2a78610"
+EXPECTED_SEED="d6fc5f2c7fd5b2a33144595f14bde165b4bd6af5d779e8ec152129c16512a02a"
 EXPECTED_LANDING="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580"
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
@@ -22,13 +22,13 @@ def tactical(s):
     check(bg.get("missionType")=="STR_SF_RELAY","wrong generated tactical mission")
     units=bg.get("units") or []
     factions={i:sum(u.get("originalFaction",u.get("faction"))==i for u in units) for i in (0,1)}
-    check(factions[0]==4 and factions[1]>=3 and bg.get("turn")==1,"wrong player/contact/turn fixture")
+    check(factions[0]==4 and factions[1]>=3 and bg.get("turn")==3,"wrong player/contact/turn fixture")
     check(c["type"]=="STR_SF_RESPONDER" and c["id"]==1 and c.get("inBattlescape") is True,"wrong tactical responder")
     check(m["deployment"]=="STR_SF_RELAY" and m["type"]=="STR_SF_OPENING_RELAY_MISSION" and m.get("inBattlescape") is True,"wrong tactical opening site")
     return sorted(x["id"] for x in b["soldiers"])
 def main():
     content=ROOT/"build-duration/signal-frontier-source.zip"; check(sha(content.read_bytes())==EXPECTED_GAME,"candidate hash changed")
-    source=unique(ROOT/"p0seed","tactical-opening-retry.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
+    source=unique(ROOT/"p0seed","038-move-4.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
     
     h,s=read(seed); crew=tactical(s); before_count=len(s.get("missionStatistics") or [])
     print("QUALIFIED_INPUT",EXPECTED_GAME,EXPECTED_SEED,crew)
@@ -94,7 +94,7 @@ def main():
         print("OCR",path.name,repr(words)); return words
     sess=Session(p/"first",seed,"first")
     def active(u):
-        return u["health"]>0 and u.get("stunlevel",0)<u["health"] and u.get("status") not in (6,7,8,9) and all(z>=0 for z in u["position"])
+        return u["health"]>0 and u.get("stunlevel",0)<u["health"] and u.get("status") not in (6,7) and all(z>=0 for z in u["position"])
     def summary(bg):
         return {"turn":bg["turn"],"selected":bg.get("selectedUnit"),"units":[{k:u.get(k) for k in ("id","faction","position","tu","health","stunlevel","status","visible")} for u in bg["units"]]}
     def sample_count(state):
@@ -143,34 +143,52 @@ def main():
         moved=v["position"]!=u["position"]; spent=v["tu"]<u["tu"]
         changed=spent or moved
         print("LEGAL_UI_ACTION",uid,"FIRE" if fire else "MOVE",target,(x,y),"changed",changed,"moved",moved,"spent",spent,"position",v["position"],"tu",v["tu"])
-        if not changed and fire:
-            # Native right map click cancels targeting; Escape invokes abandon game.
-            sess.frame("blocked-fire-%03d"%counter); command("mousemove",353,189,"click","3");time.sleep(.3)
+        if fire:
+            # Always clear targeting before movement/next selection. Native right-map click is safe; never Escape.
+            if not changed: sess.frame("blocked-fire-%03d"%counter)
+            command("mousemove",353,189,"click","3");time.sleep(.3)
             after=snap("cancel-target-%d"%uid,required=False)
             if after is not None:nxt=after
         return nxt,changed
     def debrief():
         frame=sess.frame("mission-debrief")
-        words=ocr(frame,(0,0,640,180))
+        words=ocr(frame,(0,0,640,70))
         print("DEBRIEF_SCREEN_OBSERVED",sha(frame.read_bytes()),repr(words))
         # Confirm actual result screen only, not a hidden movement or pending action.
-        check("SURVEY" in words and ("COMPLETE" in words or "COMPLET" in words),"no recognized survey debrief")
+        check(("SITE" in words and "SECUR" in words) or ("SURVEY" in words and "COMPLET" in words),"no recognized original relay debrief")
         command("key","Return");time.sleep(1.2);sess.frame("post-debrief")
         raw=sess.f5("post-result",required=False)
         if raw is None:
             command("key","Return");time.sleep(.8);sess.frame("post-debrief-retry")
             raw=sess.f5("post-result-retry")
         return raw
+    def end_turn(state):
+        oldturn=state["battleGame"]["turn"]
+        command("key","BackSpace");time.sleep(3)
+        for attempt in range(10):
+            time.sleep(1.3)
+            nxt=snap("end-turn-%d-%d"%(oldturn,attempt),required=False)
+            if nxt is None:
+                if attempt in (0,3,7): sess.frame("end-turn-screen-%d-%d"%(oldturn,attempt))
+                continue
+            bg=nxt.get("battleGame")
+            if not bg:return nxt
+            selected=next((x for x in bg["units"] if x["id"]==bg.get("selectedUnit")),None)
+            if bg["turn"]>oldturn and selected and selected["faction"]==0 and not any(u.get("status") in (1,2,3,4,5) for u in bg["units"]):
+                print("PASS_NATIVE_PLAYER_TURN_ADVANCE",oldturn,bg["turn"]);return nxt
+            print("NATIVE_INTERIM_HOSTILE_OR_UNSETTLED",oldturn,bg["turn"],bg.get("selectedUnit"))
+        return None
     try:
         sess.load();time.sleep(1.0);sess.frame("cold-tactical")
         state=snap("cold-tactical",required=False)
         if state is None:
             command("key","Return");time.sleep(.8);state=snap("cold-tactical-retry")
         check(tactical(state)==crew,"cold tactical crew changed")
+        check(state["battleGame"]["selectedUnit"]==4 and not any(u.get("status") in (1,2,3,4,5) for u in state["battleGame"]["units"]),"seed not stable player save")
         print("PASS_NATIVE_COLD_TACTICAL_SAME_MISSION")
-        # Grounded initial deck moves, subsequent patrol waypoints are fixed map sectors; only visible contacts targeted.
-        # Save data is read-only feedback, no tactical quickload/restart inside this rep.
-        patrol={1:[(14,13),(14,11),(15,10),(15,8),(15,5),(12,5)],2:[(16,12),(17,11),(17,9),(16,7),(14,7),(12,5)],3:[(16,15),(18,14),(18,12),(17,10),(16,7)],4:[(12,15),(11,14),(9,14),(7,14),(5,14),(5,10),(5,7)]}
+        # Resume exact genuine last stable player state before prior observed mid-hostile snapshot.
+        state=end_turn(state)
+        patrol={1:[(14,10),(12,10),(10,10),(9,9),(8,8),(7,7),(7,4)],2:[(15,9),(13,9),(11,9),(10,8),(9,7),(8,6),(7,5)],3:[(15,11),(13,11),(11,11),(10,10),(9,9),(8,7)],4:[(11,14),(12,15),(13,15)]}
         def alive_enemies(bg,visible=False):
             return [u for u in bg["units"] if u["faction"]==1 and active(u) and (u.get("visible",False) or not visible)]
         outcome=None
@@ -183,7 +201,7 @@ def main():
             for uid in live:
                 if not state or not state.get("battleGame"):break
                 bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
-                if not active(unit):continue
+                if not active(unit) or unit["health"]<10:continue
                 state=select(uid,state)
                 for k in range(4):
                     if not state or not state.get("battleGame"):break
@@ -207,19 +225,8 @@ def main():
             if state is None or not state.get("battleGame"):break
             bg=state["battleGame"];oldturn=bg["turn"]
             if not alive_enemies(bg):break
-            command("key","BackSpace");time.sleep(3)
-            # NextTurnState consumes first key on arrival; no tactical replay or debug input.
-            nxt=None
-            for attempt in range(4):
-                time.sleep(1.5)
-                nxt=snap("end-turn-%d-%d"%(oldturn,attempt),required=False)
-                if nxt is not None:break
-                sess.frame("end-turn-screen-%d-%d"%(oldturn,attempt))
-            if nxt is None:
-                state=None;break
-            state=nxt
-            if state.get("battleGame"):
-                check(state["battleGame"]["turn"]>oldturn,"no actual native turn advance")
+            state=end_turn(state)
+            if state is None or not state.get("battleGame"):break
         # If still live with enemies after bounded turns, preserve exact partial state without forcing a result.
         if state and state.get("battleGame") and alive_enemies(state["battleGame"]):
             sess.frame("bounded-combat-frontier")
