@@ -1,4 +1,4 @@
-name: Signal Frontier native relay stable turn3 fatal wound acknowledgement
+name: Signal Frontier native relay genuine turn4 survivor continuation
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -95,8 +95,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
-          run-id: 51982728470
-          name: opening-victory-duration
+          run-id: 51983619678
+          name: opening-victory-fatal-modal-duration
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         run: |
@@ -121,7 +121,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: opening-victory-fatal-modal-${{ matrix.cell }}
+          name: opening-victory-turn4-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png

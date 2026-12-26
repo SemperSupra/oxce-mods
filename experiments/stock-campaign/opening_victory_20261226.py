@@ -8,7 +8,7 @@ from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
 EXPECTED_GAME="164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187"
-EXPECTED_SEED="d6fc5f2c7fd5b2a33144595f14bde165b4bd6af5d779e8ec152129c16512a02a"
+EXPECTED_SEED="fbae431cc8bcd10c04e81ba4dc5e8943b5169ad8937f253b34c85d2235abd379"
 EXPECTED_LANDING="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580"
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
@@ -22,13 +22,13 @@ def tactical(s):
     check(bg.get("missionType")=="STR_SF_RELAY","wrong generated tactical mission")
     units=bg.get("units") or []
     factions={i:sum(u.get("originalFaction",u.get("faction"))==i for u in units) for i in (0,1)}
-    check(factions[0]==4 and factions[1]>=3 and bg.get("turn")==3,"wrong player/contact/turn fixture")
+    check(factions[0]==4 and factions[1]>=3 and bg.get("turn")==4,"wrong player/contact/turn fixture")
     check(c["type"]=="STR_SF_RESPONDER" and c["id"]==1 and c.get("inBattlescape") is True,"wrong tactical responder")
     check(m["deployment"]=="STR_SF_RELAY" and m["type"]=="STR_SF_OPENING_RELAY_MISSION" and m.get("inBattlescape") is True,"wrong tactical opening site")
     return sorted(x["id"] for x in b["soldiers"])
 def main():
     content=ROOT/"build-duration/signal-frontier-source.zip"; check(sha(content.read_bytes())==EXPECTED_GAME,"candidate hash changed")
-    source=unique(ROOT/"p0seed","038-move-4.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
+    source=unique(ROOT/"p0seed","011-end-turn-3-9.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
     
     h,s=read(seed); crew=tactical(s); before_count=len(s.get("missionStatistics") or [])
     print("QUALIFIED_INPUT",EXPECTED_GAME,EXPECTED_SEED,crew)
@@ -178,6 +178,12 @@ def main():
             bg=nxt.get("battleGame")
             if not bg:return nxt
             selected=next((x for x in bg["units"] if x["id"]==bg.get("selectedUnit")),None)
+            if bg["turn"]>oldturn and not any(u.get("status") in (1,2,3,4,5) for u in bg["units"]) and bg.get("selectedUnit")==-1:
+                command("key","Tab");time.sleep(.3);nxt=snap("select-after-turn-%d"%oldturn,required=False)
+                if nxt is None:continue
+                bg=nxt.get("battleGame")
+                if not bg:return nxt
+                selected=next((x for x in bg["units"] if x["id"]==bg.get("selectedUnit")),None)
             if bg["turn"]>oldturn and selected and selected["faction"]==0 and not any(u.get("status") in (1,2,3,4,5) for u in bg["units"]):
                 print("PASS_NATIVE_PLAYER_TURN_ADVANCE",oldturn,bg["turn"]);return nxt
             print("NATIVE_INTERIM_HOSTILE_OR_UNSETTLED",oldturn,bg["turn"],bg.get("selectedUnit"))
@@ -188,10 +194,12 @@ def main():
         if state is None:
             command("key","Return");time.sleep(.8);state=snap("cold-tactical-retry")
         check(tactical(state)==crew,"cold tactical crew changed")
-        check(state["battleGame"]["selectedUnit"]==4 and not any(u.get("status") in (1,2,3,4,5) for u in state["battleGame"]["units"]),"seed not stable player save")
+        check(not any(u.get("status") in (1,2,3,4,5) for u in state["battleGame"]["units"]) and crew==[1,2,3] and state["battleGame"]["turn"]==4,"seed not stable player turn4 save")
         print("PASS_NATIVE_COLD_TACTICAL_SAME_MISSION")
-        # Resume exact genuine last stable player state before prior observed mid-hostile snapshot.
-        state=end_turn(state)
+        # Resume genuine post-fatal-wound stable player turn4; no replay/revival.
+        if state["battleGame"]["selectedUnit"] not in crew:
+            command("key","Tab");time.sleep(.4);state=snap("select-after-player-turn")
+        check(state["battleGame"]["selectedUnit"] in crew,"no selectable surviving crew on stable turn4")
         patrol={1:[(14,10),(12,10),(10,10),(9,9),(8,8),(7,7),(7,4)],2:[(15,9),(13,9),(11,9),(10,8),(9,7),(8,6),(7,5)],3:[(15,11),(13,11),(11,11),(10,10),(9,9),(8,7)],4:[(11,14),(12,15),(13,15)]}
         def alive_enemies(bg,visible=False):
             return [u for u in bg["units"] if u["faction"]==1 and active(u) and (u.get("visible",False) or not visible)]
