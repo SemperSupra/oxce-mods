@@ -136,6 +136,17 @@ class Guards(unittest.TestCase):
    self.assertFalse(p.signal_anomaly_modal(out,small,big))
    bad=im.copy();bad.paste(Image.open(root/'0010-modal.png').crop((10,96,502,160)),(10,96));bad.save(out)
    self.assertFalse(p.signal_anomaly_modal(out,small,big))
+  completion=Path(os.environ['COMPLETION_SCREEN_REFERENCE'])
+  self.assertEqual(p.sha(completion.read_bytes()),os.environ['COMPLETION_SCREEN_SHA'])
+  self.assertTrue(p.research_completed_modal(completion,small,big))
+  for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0010-modal.png','0011-modal.png'):
+   self.assertFalse(p.research_completed_modal(root/wrong,small,big))
+  with tempfile.TemporaryDirectory() as work:
+   out=Path(work)/'negative-completion.png';im=Image.open(completion).convert('RGB')
+   bad=im.copy();bad.paste(bad.crop((352,292,512,324)),(128,292));bad.save(out)
+   self.assertFalse(p.research_completed_modal(out,small,big))
+   bad=im.copy();bad.paste(bad.crop((128,292,288,324)),(352,292));bad.save(out)
+   self.assertFalse(p.research_completed_modal(out,small,big))
   mapref=Path(os.environ['MAP_SCREEN_REFERENCE'])
   self.assertEqual(p.sha(mapref.read_bytes()),os.environ['MAP_SCREEN_SHA'])
   self.assertTrue(p.checkpoint_map_oracle(mapref,mapref))

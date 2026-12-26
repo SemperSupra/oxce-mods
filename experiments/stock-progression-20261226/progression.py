@@ -149,6 +149,25 @@ def signal_anomaly_modal(frame,small,big):
     except (OSError,ValueError):
         return False
 
+RESEARCH_INK={(168,188,80),(128,152,56)}
+def research_completed_modal(frame,small,big):
+    # Actual run 52018000797 artifact 17938813652. Exact title, project, and
+    # both distinct stock-font buttons must match before dismissing with OK.
+    checks=(
+        ("Research completed",(158,140,488,172),big,RESEARCH_INK),
+        ("Reference survey shell",(134,192,506,222),big,RESEARCH_INK),
+        ("OK",(128,292,288,324),small,BASE_INK),
+        ("View reports",(352,292,512,324),small,BASE_INK),
+    )
+    try:
+        with Image.open(frame) as source:
+            if source.size!=(640,400):return False
+            image=source.convert('RGB')
+            return all(font_match(image,rect,font,label,ink)
+                       for label,rect,font,ink in checks)
+    except (OSError,ValueError):
+        return False
+
 def checkpoint_map_oracle(frame,reference):
     # Compare only static non-clock map chrome from the immediately preceding
     # native load of this exact checkpoint. The center globe can rotate; these
@@ -369,19 +388,43 @@ def resume_signal_cancel(args,initial,before):
         d.click(128,178)
         time.sleep(.5)
         frame=d.frame('after-signal-cancel')
+        check(research_completed_modal(frame,d.font,d.bigfont),
+              f'unrecognized screen after anomaly Cancel; refusing further input: {frame.name}')
+        print('PASS_RESEARCH_COMPLETED_MODAL_STOCK_FONT_GUARDS',frame.name)
+        d.click(104,154)  # guarded OK only; View reports is never clicked
+        frame=d.frame('after-research-completed-ok')
         check(checkpoint_map_oracle(frame,args.map_reference),
-              f'screen after anomaly Cancel did not return to the admitted map: {frame.name}')
-        after,raw=d.snap('after-signal-cancel')
-        assert_route(after,prior);assert_project(after,SHELL,prior)
+              f'screen after guarded research OK is unseen; refusing save/reload: {frame.name}')
+        after,raw=d.snap('research-complete-save')
+        assert_complete(after,SHELL,prior)
         check(after['sample']==prior['sample'] and after['shells']==prior['shells']
               and after['missionStats']==prior['missionStats'],
-              'cancel changed the admitted sample or opening result')
-        result={'status':'NATIVE_CANCEL_ONLY_PASS','input_checkpoint_sha256':args.checkpoint_sha,
-                'output_save_sha256':sha(raw),'input_project':prior['projects'][SHELL],
-                'output_project':after['projects'][SHELL],
+              'completion changed the admitted sample or opening result')
+        cold=Driver(args,'cold-reopen-completed',raw)
+        try:
+            check(cold.wait(lambda:'OpenXcom started successfully!' in cold.health(),24),
+                  'cold-reload startup missing')
+            check(cold.wait(lambda:'Loading saved game passed as parameter' in cold.health(),14),
+                  'cold-reload native save request missing')
+            time.sleep(2)
+            cold_frame=cold.frame('cold-reload-loaded')
+            check(checkpoint_map_oracle(cold_frame,args.map_reference),
+                  f'cold-reload screen is unseen; refusing persistence claim: {cold_frame.name}')
+            recalled,reloaded=cold.snap('cold-reload-completed-save')
+            assert_complete(recalled,SHELL,prior)
+            check(recalled['discovered']==after['discovered']
+                  and recalled['projects']==after['projects']
+                  and recalled['sample']==after['sample'] and recalled['shells']==after['shells'],
+                  'cold reload changed completion/readback fields')
+        finally:cold.close()
+        result={'status':'NATIVE_RESEARCH_COMPLETE_COLD_RELOAD_PASS',
+                'input_checkpoint_sha256':args.checkpoint_sha,
+                'completion_save_sha256':sha(raw),'cold_reload_save_sha256':sha(reloaded),
+                'input_project':prior['projects'][SHELL],
+                'output_discovered':after['discovered'],'output_projects':after['projects'],
                 'parent_victory_run':receipt['run_url']}
         (args.out/'checkpoint-cancel-result.json').write_text(json.dumps(result,indent=2))
-        print('PASS_NATIVE_SIGNAL_ANOMALY_CANCEL_ONLY',json.dumps(result,sort_keys=True))
+        print('PASS_NATIVE_RESEARCH_COMPLETION_COLD_RELOAD',json.dumps(result,sort_keys=True))
     finally:d.close()
 
 def png_bytes(im):
@@ -397,6 +440,8 @@ def main():
     p.add_argument('--checkpoint-receipt',type=Path)
     p.add_argument('--map-reference',type=Path)
     p.add_argument('--map-reference-sha')
+    p.add_argument('--completion-reference',type=Path)
+    p.add_argument('--completion-reference-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -409,6 +454,9 @@ def main():
         check(a.map_reference is not None and a.map_reference_sha
               and sha(a.map_reference.read_bytes())==a.map_reference_sha,
               'exact native map reference missing or digest mismatch')
+        check(a.completion_reference is not None and a.completion_reference_sha
+              and sha(a.completion_reference.read_bytes())==a.completion_reference_sha,
+              'exact native research-completion reference missing or digest mismatch')
         resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)
     try:
