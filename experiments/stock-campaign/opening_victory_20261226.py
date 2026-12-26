@@ -201,8 +201,10 @@ def main():
             frame=sess.frame("resolve-native-result-%02d"%n)
             title=ocr(frame,(0,0,640,70))
             if ("SITE" in title and "SECUR" in title) or ("SURVEY" in title and "COMPLET" in title):break
-            middle=ocr(frame,(80,115,560,205))
-            if "HAS DIED" in middle and "FATAL WOUND" in middle:
+            middle=ocr(frame,(80,115,560,300))
+            if "SIGNAL FRONTIER" in middle and "CLICK OR PRESS A KEY" in middle and ("PROBES" in middle or "SURVEY" in middle or "TURN" in middle):
+                print("ACK_NATIVE_NEXT_TURN",repr(middle),sha(frame.read_bytes()));click(160,139);time.sleep(1.0)
+            elif "HAS DIED" in middle and "FATAL WOUND" in middle:
                 print("ACK_NATIVE_FATAL_WOUND",repr(middle),sha(frame.read_bytes()));click(160,121)
             time.sleep(1.0)
         else: raise RuntimeError("native end turn did not reach recognized debrief")
