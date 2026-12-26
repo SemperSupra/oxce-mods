@@ -19,7 +19,7 @@ def main():
     with ZipFile(CONTENT) as z: z.extractall(p)
     for folder in ("common","standard"):
         shutil.copytree(ROOT/"oxce-src/bin"/folder,p/"data"/folder)
-    (p/"config/options.cfg").write_text("options:\n  fullscreen: false\n  musicVolume: 0\n  soundVolume: 0\n  customInitialBase: false\nmods:\n  - id: signal-frontier\n    active: true\n")
+    (p/"config/options.cfg").write_text("options:\n  fullscreen: false\n  playIntro: false\n  musicVolume: 0\n  soundVolume: 0\n  customInitialBase: false\nmods:\n  - id: signal-frontier\n    active: true\n")
     saves=p/"user/signal-frontier"
     saves.mkdir(exist_ok=True)
     quick=saves/"_quick_.asav"
@@ -85,7 +85,8 @@ def main():
         try:
             wait(lambda:"OpenXcom started successfully!" in observe(),"no startup",18)
             time.sleep(1.25)
-            command("key","Escape"); time.sleep(1.6); frame("menu")
+            print("DIAGNOSTIC_ONLY stock playIntro=false; default launch failure preserved")
+            time.sleep(1.6); frame("menu")
             click(108,99); frame("difficulty")
             click(116,171); frame("placement")
             # Stock center 128,100; initial zoom radius ~90; orthographic

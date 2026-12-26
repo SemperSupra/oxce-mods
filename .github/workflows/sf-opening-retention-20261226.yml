@@ -1,4 +1,4 @@
-name: Signal Frontier stock opening-site retention differential
+name: Signal Frontier stock opening-site retention explicit skip-intro diagnostic
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
