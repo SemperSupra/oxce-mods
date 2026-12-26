@@ -1,0 +1,122 @@
+name: Signal Frontier stock environmental soundscape
+on:
+  push:
+    branches: [rdte/sf-stock-environment-20261226]
+    paths: ['.github/workflows/sf-stock-environment.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact public baseline and candidate sources
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/old-public" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/isolated" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+      - name: Download exact unmodified stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Verify native runtime and prepare stock audio/display libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Apply exact ambient-only source overlay, no score or SFX replacement
+        run: |
+          set -euxo pipefail
+          /usr/bin/python3 - <<'PY'
+          import json,os,shutil,hashlib,subprocess
+          from pathlib import Path
+          import yaml
+          from yaml.nodes import MappingNode,SequenceNode
+          R=Path(os.environ["RUNNER_TEMP"]); p=R/"isolated/signal-frontier"; src=Path("signal-frontier/cmd/sf-media/environment_audio.go")
+          dst=p/"cmd/sf-media/environment_audio.go"; assert not dst.exists(); shutil.copyfile(src,dst)
+          main=p/"cmd/sf-media/main.go"
+          old=main.read_text(); hook='for p, b := range soundCatalogs() {\n\t\tout[p] = b\n\t}'
+          assert old.count(hook)==1
+          main.write_text(old.replace(hook,hook+'\n\tout["SOUND/SAMPLE2.CAT"] = appendRelayAmbience(out["SOUND/SAMPLE2.CAT"])'))
+          # Select rules by exact YAML terrain node, preserve all other source bytes.
+          matches=[]
+          for f in (p/"user/mods/signal-frontier").rglob("*.rul"):
+              for doc in yaml.compose_all(f.read_text()):
+                  if not isinstance(doc,MappingNode): continue
+                  for key,val in doc.value:
+                      if key.value!="terrains" or not isinstance(val,SequenceNode):continue
+                      for node in val.value:
+                          if not isinstance(node,MappingNode):continue
+                          for k,v in node.value:
+                              if k.value=="name" and v.value=="SF_RELAY":matches.append((f,node,k,v))
+          assert len(matches)==1,[(str(f),k.start_mark.line) for f,n,k,v in matches]
+          f,node,k,v=matches[0]
+          assert all(k2.value not in {"ambience","ambientVolume","ambienceRandom"} for k2,v2 in node.value)
+          lines=f.read_text().splitlines(keepends=True)
+          at=v.end_mark.line+1
+          assert at==k.start_mark.line+1
+          indent=" "*k.start_mark.column
+          lines[at:at]=[indent+"ambience: 40\n",indent+"ambientVolume: 0.65\n"]
+          f.write_text("".join(lines))
+          # Ensure the added values are in the same terrain.
+          check=[x for d in yaml.safe_load_all(f.read_text()) if isinstance(d,dict) for x in d.get("terrains",[]) if x.get("name")=="SF_RELAY"]
+          assert len(check)==1 and check[0]["ambience"]==40 and check[0]["ambientVolume"]==.65
+          subprocess.run(["git","add","-N","."],cwd=R/"isolated",check=True)
+          diff=subprocess.check_output(["git","diff","--name-only"],cwd=R/"isolated").decode().splitlines()
+          expect=[str(x.relative_to(R/"isolated")) for x in [main,dst,f]]
+          assert sorted(diff)==sorted(expect),diff
+          def h(x): return hashlib.sha256(x.read_bytes()).hexdigest()
+          (R/"av-evidence/source-cell.json").write_text(json.dumps({"base":"ed9bc611cec479bc4ba0489eed6d94116abde89c","workflowHead":os.environ["GITHUB_SHA"],"files":[{"path":str(x.relative_to(R/"isolated")),"sha256":h(x)} for x in [main,dst,f]],"binding":{"terrain":"SF_RELAY","ambience":40,"ambientVolume":.65}},indent=2))
+          (R/"av-evidence/source-cell.diff").write_bytes(subprocess.check_output(["git","diff"],cwd=R/"isolated"))
+          PY
+      - name: Build both exact source archives through existing strict gate
+        run: |
+          set -euxo pipefail
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          echo "c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70  $RUNNER_TEMP/baseline-build/signal-frontier-source.zip" | sha256sum -c
+          (cd "$RUNNER_TEMP/isolated/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build")
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          cp "$RUNNER_TEMP/build/pipeline-receipt.json" "$RUNNER_TEMP/av-evidence/"
+      - name: Qualify fresh native terrain, continuous ambient loop and controls
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          timeout -k 5s 330s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/stock_environment.py
+      - name: Retain every partial or terminal result
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-environment-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+          retention-days: 7
