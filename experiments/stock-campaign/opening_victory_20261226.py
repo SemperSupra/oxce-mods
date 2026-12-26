@@ -169,7 +169,11 @@ def main():
             time.sleep(1.3)
             nxt=snap("end-turn-%d-%d"%(oldturn,attempt),required=False)
             if nxt is None:
-                if attempt in (0,3,7): sess.frame("end-turn-screen-%d-%d"%(oldturn,attempt))
+                frame=sess.frame("end-turn-screen-%d-%d"%(oldturn,attempt))
+                words=ocr(frame,(80,115,560,205))
+                if "HAS DIED" in words and "FATAL WOUND" in words:
+                    print("ACK_NATIVE_FATAL_WOUND",repr(words),sha(frame.read_bytes()))
+                    click(160,121);time.sleep(.8)
                 continue
             bg=nxt.get("battleGame")
             if not bg:return nxt

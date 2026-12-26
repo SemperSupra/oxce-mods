@@ -1,4 +1,4 @@
-name: Signal Frontier native relay genuine stable turn3 continuation
+name: Signal Frontier native relay stable turn3 fatal wound acknowledgement
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -121,7 +121,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: opening-victory-continuation-${{ matrix.cell }}
+          name: opening-victory-fatal-modal-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png
