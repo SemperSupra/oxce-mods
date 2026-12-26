@@ -1,0 +1,70 @@
+{
+  "combined": {
+    "samples": 355448,
+    "peak": 2461.0,
+    "clip": 0,
+    "music_offset": 100352,
+    "ambient_offset": 100352,
+    "fitted_gains": [
+      0.3429340289761203,
+      0.21769385606692845
+    ],
+    "holdout_corr": 0.9999996811964534,
+    "holdout_residual_rms": 0.6007690152671183,
+    "pulse_corr_residual": 0.9841503313608095,
+    "pulse_offset_samples": 161792,
+    "pulse_gain": 0.3273451866513123,
+    "pulse_time_seconds": 7.337505668934241
+  },
+  "music-only": {
+    "samples": 355448,
+    "peak": 2298.0,
+    "clip": 0,
+    "music_offset": 98048,
+    "ambient_offset": null,
+    "fitted_gains": [
+      0.34293328716549015,
+      0.0
+    ],
+    "holdout_corr": 0.9999998075675762,
+    "holdout_residual_rms": 0.4513595169447023,
+    "pulse_corr_residual": 0.10240019055450662,
+    "pulse_offset_samples": 78064,
+    "pulse_gain": 0.00011085883813310185,
+    "pulse_time_seconds": 3.5403174603174605
+  },
+  "effects-only": {
+    "samples": 355576,
+    "peak": 1269.0,
+    "clip": 0,
+    "music_offset": null,
+    "ambient_offset": 97920,
+    "fitted_gains": [
+      0.0,
+      0.21800242128521446
+    ],
+    "holdout_corr": 0.9999955910368377,
+    "holdout_residual_rms": 0.40842774582926994,
+    "pulse_corr_residual": 0.9841527034121269,
+    "pulse_offset_samples": 162176,
+    "pulse_gain": 0.3274130957389641,
+    "pulse_time_seconds": 7.354920634920635
+  },
+  "mute": {
+    "samples": 355448,
+    "peak": 0.0,
+    "clip": 0,
+    "music_offset": null,
+    "ambient_offset": null,
+    "fitted_gains": [
+      0.0,
+      0.0
+    ],
+    "holdout_corr": 0,
+    "holdout_residual_rms": 0.0,
+    "pulse_corr_residual": 0.0,
+    "pulse_offset_samples": 0,
+    "pulse_gain": 0.0,
+    "pulse_time_seconds": 0.0
+  }
+}
