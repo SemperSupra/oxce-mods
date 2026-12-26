@@ -46,15 +46,20 @@ jobs:
           old=b"  - &sfRelay\n    type: STR_SF_RELAY\n    terrains: [SF_RELAY]\n"
           assert s.count(old)==1 and b"duration:" not in s.split(b"  - &sfRelay\n",1)[1].split(b"  - type:",1)[0]
           p.write_bytes(s.replace(old,old+b"    duration: [72, 72]\n",1))
-          q=Path("user/mods/signal-frontier/Ruleset/10-core.rul")
+          q=Path("user/mods/signal-frontier/Ruleset/11-display.rul")
           core=q.read_bytes()
-          intro=b"\n# Original standalone master intentionally starts directly at the menu.\ncutscenes:\n  - type: intro\n"
-          assert b"cutscenes:" not in core
+          intro=b"\n  # Original standalone master intentionally starts directly at the menu.\n  - type: intro\n"
+          assert core.count(b"\ncutscenes:\n")==1 and b"  - type: intro\n" not in core
           q.write_bytes(core+intro)
           PY
             git diff > "$RUNNER_TEMP/campaign-opening-evidence/source-delta.patch"
             test "$(git diff --name-only | wc -l)" = 2
-            python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
+            if ! python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"; then
+              find "$RUNNER_TEMP/build-duration" -name master-audit.stdout -exec cat {} \; -exec cp {} "$RUNNER_TEMP/campaign-opening-evidence/master-audit.stdout" \;
+              cp "$RUNNER_TEMP/build-duration/pipeline-receipt.json" "$RUNNER_TEMP/campaign-opening-evidence/" || true
+              exit 1
+            fi
+            find "$RUNNER_TEMP/build-duration" -name master-audit.stdout -exec cat {} \; -exec cp {} "$RUNNER_TEMP/campaign-opening-evidence/master-audit.stdout" \;
             cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
             python3 - <<'PY'
           import hashlib,json,os
@@ -65,9 +70,9 @@ jobs:
           with ZipFile(a) as old,ZipFile(b) as new:
               assert old.namelist()==new.namelist()
               changed=[p for p in old.namelist() if old.read(p)!=new.read(p)]
-              assert sorted(changed)==["user/mods/signal-frontier/Ruleset/10-core.rul","user/mods/signal-frontier/Ruleset/35-tactical.rul"],changed
-              q="user/mods/signal-frontier/Ruleset/10-core.rul"
-              intro=b"\n# Original standalone master intentionally starts directly at the menu.\ncutscenes:\n  - type: intro\n"
+              assert sorted(changed)==["user/mods/signal-frontier/Ruleset/11-display.rul","user/mods/signal-frontier/Ruleset/35-tactical.rul"],changed
+              q="user/mods/signal-frontier/Ruleset/11-display.rul"
+              intro=b"\n  # Original standalone master intentionally starts directly at the menu.\n  - type: intro\n"
               assert old.read(q)+intro==new.read(q)
               p="user/mods/signal-frontier/Ruleset/35-tactical.rul"
               before=old.read(p); after=new.read(p)
