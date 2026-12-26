@@ -27,7 +27,7 @@ jobs:
           import json,os,subprocess as sp, re, hashlib, difflib
           from pathlib import Path
           R=Path(os.environ["RUNNER_TEMP"]); E=R/"av-evidence"; E.mkdir(exist_ok=True)
-          root=Path("signal-frontier/user/mods/signal-frontier/Ruleset")
+          root=R/"old-public/signal-frontier/user/mods/signal-frontier/Ruleset"
           def sha(b): return hashlib.sha256(b).hexdigest()
           found={}
           for p in root.glob("*.rul"):
@@ -46,7 +46,8 @@ jobs:
           p,old,m,block=found["STR_SF_SURVEY_TOOL"]
           assert "battleType:" in block,block
           new=old[:m.end()]+"\n"+m.group(1)+"  fireSound: 40"+old[m.end():]
-          p.write_text(new)
+          p=p.relative_to(R/"old-public")
+          assert p.read_text()==new, str(p)
           (E/"rule-binding.patch").write_text("".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),str(p),str(p))))
           (E/"rule-binding.json").write_text(json.dumps({"path":str(p),"old":sha(old.encode()),"new":sha(new.encode()),"rule":"STR_SF_SURVEY_TOOL","fireSound":40,"ammoOverrideAbsent":True,"weaponBlock":block},indent=2))
           names=sp.check_output(["git","diff","--name-only","ed9bc611cec479bc4ba0489eed6d94116abde89c","--","signal-frontier"]).decode().splitlines()
