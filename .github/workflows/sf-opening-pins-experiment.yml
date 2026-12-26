@@ -39,9 +39,11 @@ jobs:
           assert a["source"]["treeSha256"]==b["source"]["treeSha256"]=="5a58fd50d0c822892d5f90245ee2eac3fc3f0531b5fe6475d49959c1edaad905"
           assert a["archive"]==b["archive"] and a["contentTreeSha256"]==b["contentTreeSha256"]
           assert a["archive"]["sha256"]=="164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187"
-          aa=[p for p in (r/"one/content").rglob("*") if p.is_file() and p.stat().st_size==a["archive"]["size"] and hashlib.sha256(p.read_bytes()).hexdigest()==a["archive"]["sha256"]]
-          bb=[p for p in (r/"two/content").rglob("*") if p.is_file() and p.stat().st_size==b["archive"]["size"] and hashlib.sha256(p.read_bytes()).hexdigest()==b["archive"]["sha256"]]
-          assert len(aa)==len(bb)==1 and aa[0].read_bytes()==bb[0].read_bytes()
+          aa=r/"one/pipeline/signal-frontier-source.zip"
+          bb=r/"two/pipeline/signal-frontier-source.zip"
+          assert aa.stat().st_size==bb.stat().st_size==a["archive"]["size"]
+          assert hashlib.sha256(aa.read_bytes()).hexdigest()==hashlib.sha256(bb.read_bytes()).hexdigest()==a["archive"]["sha256"]
+          assert aa.read_bytes()==bb.read_bytes()
           receipt={"source":a["source"],"archive":a["archive"],"contentTreeSha256":a["contentTreeSha256"],"builds":2,"native":"NOT_RUN_BY_THIS_JOB"}
           print("PASS_TWO_IDENTICAL_SOURCE_BUILDS "+json.dumps(receipt,sort_keys=True))
           (r/"pins"/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
