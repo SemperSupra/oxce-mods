@@ -74,6 +74,29 @@ func surveyPulseWAV() []byte {
 	return b
 }
 
+// Original communications-style window notification family. Three related but
+// distinct short resonances correspond to stock's random popup variants. This
+// is a deterministic synthesis, not a sample or reconstruction of retail audio.
+func uiPopupWAV(variant int) []byte {
+	const rate = 22050
+	hz := [...]float64{486, 571, 653}[variant]
+	ms := [...]int{148, 157, 167}[variant]
+	b := cueWAV(hz, 0, ms)
+	n := (len(b) - 44) / 2
+	for i := 0; i < n; i++ {
+		t := float64(i) / rate
+		u := float64(i) / float64(n-1)
+		env := math.Min(1, t*220) * math.Min(1, (1-u)*7)
+		phase := 2 * math.Pi * (hz*t + 1.8*(1-math.Exp(-t*26)))
+		body := 0.63 * math.Sin(phase) * math.Exp(-t*14)
+		ring := 0.29 * math.Sin(phase*1.72) * math.Exp(-t*30)
+		glass := 0.08 * math.Sin(phase*2.83) * math.Exp(-t*47)
+		v := int16(math.Round(5250 * env * (body + ring + glass)))
+		binary.LittleEndian.PutUint16(b[44+2*i:], uint16(v))
+	}
+	return b
+}
+
 // Keep the stock default ID ranges addressable. GEO 0 is the button press;
 // 1..3 are window popups. Remaining cues are first-pass synthetic game audio,
 // not evidence of full event mapping, native playback or final art quality.
@@ -83,9 +106,9 @@ func soundCatalogs() map[string][]byte {
 		geo[i] = cueWAV(float64(420+23*i), float64(90-11*i), 90+i*7)
 	}
 	geo[0] = cueWAV(880, -240, 42)
-	geo[1] = cueWAV(440, 220, 110)
-	geo[2] = cueWAV(550, 250, 130)
-	geo[3] = cueWAV(660, -180, 150)
+	for variant := 0; variant < 3; variant++ {
+		geo[variant+1] = uiPopupWAV(variant)
+	}
 	battle := make([][]byte, 40)
 	for i := range battle {
 		battle[i] = cueWAV(float64(170+17*i), float64(-30-i), 80+i*3)
@@ -108,3 +131,4 @@ func soundCatalogs() map[string][]byte {
 	battle = append(battle, surveyPulseWAV())
 	return map[string][]byte{"SOUND/SAMPLE.CAT": encodeSoundCAT(geo), "SOUND/SAMPLE2.CAT": encodeSoundCAT(battle)}
 }
+
