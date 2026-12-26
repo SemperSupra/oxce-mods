@@ -1,4 +1,4 @@
-name: Signal Frontier stock second-terrain fixture-only ambience
+name: Signal Frontier stock second-terrain fixture-only ambience (ZipInfo clone correction)
 on:
   push:
     branches: [qual/sf-aux-environment-fixture-20261227]
