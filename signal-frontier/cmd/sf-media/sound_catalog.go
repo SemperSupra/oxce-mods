@@ -62,13 +62,13 @@ func surveyPulseWAV() []byte {
 		state ^= state << 5
 		white := float64(state)/4294967295.0*2 - 1
 		prev += 0.27 * (white - prev)
-		phase += 2 * math.Pi * (960*math.Exp(-t*16)+155) / rate
+		phase += 2 * math.Pi * (960*math.Exp(-t*16) + 155) / rate
 		attack := math.Min(1, t*900)
 		tail := math.Min(1, float64(n-1-i)/rate*100)
-		snap := (white-prev)*math.Exp(-t*72)
-		ring := (0.65*math.Sin(phase)+0.35*math.Sin(phase*1.63))*math.Exp(-t*26)
-		body := math.Sin(2*math.Pi*114*t)*math.Exp(-t*36)
-		v := int16(math.Round(5900 * attack * tail * (0.44*snap+0.38*ring+0.18*body)))
+		snap := (white - prev) * math.Exp(-t*72)
+		ring := (0.65*math.Sin(phase) + 0.35*math.Sin(phase*1.63)) * math.Exp(-t*26)
+		body := math.Sin(2*math.Pi*114*t) * math.Exp(-t*36)
+		v := int16(math.Round(5900 * attack * tail * (0.44*snap + 0.38*ring + 0.18*body)))
 		binary.LittleEndian.PutUint16(b[44+2*i:], uint16(v))
 	}
 	return b
