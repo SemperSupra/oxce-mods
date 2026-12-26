@@ -65,3 +65,5 @@ jobs:
           path: ${{ runner.temp }}/personnel-evidence
           retention-days: 7
           if-no-files-found: warn
+
+# Retry the corrected stock hiring-price assertion; preserve initial run.
