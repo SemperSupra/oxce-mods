@@ -1,4 +1,4 @@
-# Bounded continuation: stock source font atlas exact guards and actual controls.
+# Bounded continuation: cursor-neutral stock exact font and full assignment guards.
 name: Signal Frontier native recovered-sample progression
 on:
   push:
@@ -28,10 +28,10 @@ jobs:
       PRE_ARTIFACT_ID: 17925744418
       PRE_ARTIFACT_SHA: eadfbe6dac9b816f3775c870c184f5ec4c4836061064401290abcb0bf3882a6a
       PRE_SHA: 094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677
-      RESEARCH_RUN_ID: 52004157790
-      RESEARCH_ARTIFACT_ID: 17933752306
+      RESEARCH_RUN_ID: 52004764661
+      RESEARCH_ARTIFACT_ID: 17934241077
       RESEARCH_ARTIFACT: progression-native-recovered-sample
-      RESEARCH_ARTIFACT_SHA: c79302ee0d4324bd913201b170980ac40373278778a01ecfa3eccbdeb76bc4b7
+      RESEARCH_ARTIFACT_SHA: b15b4c6debe07f2340f1ece47541e4584471e84333142f99447e23e6b29fbee4
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -165,7 +165,7 @@ jobs:
           echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
           export RESEARCH_ORACLE_DIR="$RUNNER_TEMP/research-oracle/progression-observer/progression/evidence"
           export STOCK_FONT_DIR="$RUNNER_TEMP/oxce-src/bin/common/Language"
-          test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-research-button-pixels.png" && test -f "$RESEARCH_ORACLE_DIR/0004-guard.png"
+          test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-research-button-pixels.png" && test -f "$RESEARCH_ORACLE_DIR/0003-current-research.png"
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -B - <<'PYSEED'

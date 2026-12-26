@@ -150,7 +150,11 @@ class Driver:
     def click(self,x,y):
         check(0<=x<320 and 0<=y<200,'logical click outside viewport');sp.run(['xdotool','mousemove',str(2*x+1),str(2*y+1),'sleep','.12','mousedown','1','sleep','.1','mouseup','1'],check=True);time.sleep(.45)
     def frame(self,label):
-        self.counter+=1;p=self.evidence/f'{self.counter:04}-{label}.png';sp.run(['scrot','-o',str(p)],check=True)
+        self.counter+=1;p=self.evidence/f'{self.counter:04}-{label}.png'
+        # Park pointer in bottom-right non-control corner of strategic sidebar.
+        # No click or key event; avoids software-cursor occlusion of native labels.
+        sp.run(['xdotool','mousemove','639','399','sleep','.12'],check=True)
+        sp.run(['scrot','-o',str(p)],check=True)
         with Image.open(p) as im:check(im.size==(640,400),'wrong viewport')
         self.health();return p
     def ocr(self,frame,rect=None,psm=6):
@@ -187,7 +191,8 @@ class Driver:
         )
         for title,button,rect,pos in modals:
             if any(title in t for t in texts):
-                check(any(button==t for t in self.ocr(frame,rect,7)),f'modal button {button!r} not confirmed: {frame.name}')
+                labels=(button,'Cancel') if button=='CANCEL' else (button,)
+                check(any(self.exact(frame,l,rect,required=False) for l in labels),f'modal button {button!r} not confirmed: {frame.name}')
                 if title=='THE PATTERN':self.brief_seen=True
                 self.click(*pos);return
         raise RuntimeError(f'unknown popup, preserving screen and refusing click: {frame.name} {texts}')
@@ -228,8 +233,10 @@ class Driver:
         self.exact(frame,label,(61,40,271,57),big=True)
         self.exact(frame,'Start project',(169,145,259,161))
         self.exact(frame,'Increase',(85,100,195,117),big=True)
+        self.exact(frame,'Scientists Allocated>0',(61,80,271,97),big=True)
         for _ in range(4):self.click(201,107)
         frame=self.frame('research-staffed');self.exact(frame,label,(61,40,271,57),big=True);self.exact(frame,'Start project',(169,145,259,161))
+        self.exact(frame,'Scientists Allocated>4',(61,80,271,97),big=True)
         self.click(215,153)
         frame=self.frame('research-list-return');self.offer_list(frame);self.click(215,154)
         frame=self.frame('current-research-return');self.current_research(frame);self.click(238,184)

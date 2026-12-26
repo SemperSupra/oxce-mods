@@ -81,7 +81,7 @@ class Guards(unittest.TestCase):
   from stock_font_label import read_font,match
   root=Path(os.environ['RESEARCH_ORACLE_DIR']);folder=Path(os.environ['STOCK_FONT_DIR'])
   small=read_font(folder);big=read_font(folder,big=True)
-  current=Image.open(root/'0004-guard.png').convert('RGB');base=Image.open(root/'0002-research-button-pixels.png');geo=Image.open(root/'0001-guard.png')
+  current=Image.open(root/'0003-current-research.png').convert('RGB');base=Image.open(root/'0002-research-button-pixels.png');geo=Image.open(root/'0001-guard.png')
   controls=[('CURRENT RESEARCH',(10,16,630,50),big),('New Project',(16,352,312,384),small),('OK',(328,352,624,384),small)]
   for label,rect,font in controls:
    self.assertTrue(match(current,rect,font,label))
@@ -100,4 +100,19 @@ class Guards(unittest.TestCase):
   with self.assertRaises(ValueError):match(current,controls[1][1],small,'New  Project')
   self.assertTrue(match(base,(384,248,640,268),small,'Research'))
   self.assertTrue(match(base,(384,378,640,398),small,'Geoscape'))
+  offers=Image.open(root/'0004-research-offers.png')
+  allocated=Image.open(root/'0005-research-allocation.png')
+  staffed=Image.open(root/'0006-research-staffed.png')
+  occluded=Image.open(root/'0007-research-list-return.png')
+  row=(106,108,486,124); ok=(328,292,534,324); number=(122,160,542,194)
+  self.assertTrue(match(offers,row,small,'Reference survey shell'))
+  self.assertFalse(match(offers,row,small,'Examine relay sample'))
+  self.assertFalse(match(offers,(106,124,486,140),small,'Reference survey shell'))
+  self.assertTrue(match(offers,ok,small,'OK'))
+  self.assertFalse(match(occluded,ok,small,'OK'))  # actual cyan pointer obscures label
+  self.assertTrue(match(allocated,number,big,'Scientists Allocated>0'))
+  self.assertFalse(match(allocated,number,big,'Scientists Allocated>4'))
+  self.assertTrue(match(staffed,number,big,'Scientists Allocated>4'))
+  self.assertFalse(match(staffed,number,big,'Scientists Allocated>0'))
+
 if __name__=='__main__':unittest.main()
