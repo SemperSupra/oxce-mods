@@ -1,0 +1,1559 @@
+{
+  "status": "PASS_SOURCE_CUSTODY_LOCAL_NUMERIC_ONLY_NATIVE_NOT_RUN",
+  "source": {
+    "artifact_sha": "76b6126fe4b4fef5dfe829f865bc26ea8f47f5f2b9f118ae8b7c5ef19c58be1d",
+    "package_sha": "541bd9e83c6cf22c3b5f2f8d3893b7e623643fe47ce35cecca3e0c864135620b",
+    "catalog_sha": "d90b01c5329898778b60eed0e77cba2bfb3d089c68c73fb2c61be01975a2496e",
+    "members": 135,
+    "catalog_entries": 42,
+    "legacy_reconstructed_sha": "c53f02f0a4648f0fceeb7d23d64cdac13988e924d46fb5c2f5c9d88806f63ef4",
+    "legacy_payload_count": 40,
+    "pulse_sha": "94eb4b60b618a2d531516d9b89024a8e452fa968de20c139038f785a21a5d9b5",
+    "ambience_sha": "e9bea588930caaa7c2786f193bf22a3426626d1140e419f9341819cd02749155",
+    "old_score_byte_equal": {
+      "gmgeo1": {
+        "sha256": "938fe34235fbe8e6534a582c85904f326eeff39ac13114cae7847440d846d811",
+        "duration": 32.0
+      },
+      "gminter": {
+        "sha256": "877c74d50a42a5c535eb60617bac7c7bf72bf1063ce1ddee266b90a94af5b9fc",
+        "duration": 24.0
+      },
+      "gmtactic1": {
+        "sha256": "b3ab6d03ab98a4c500ec6400e4551aecd0e02f9ca6370a22e9a4589cd52acaa8",
+        "duration": 32.0
+      },
+      "gmenbase": {
+        "sha256": "f635cfb8b22ff16ed3d71a03a31848c47e7a3b8742f2812f030249d0b24af9f5",
+        "duration": 32.0
+      }
+    },
+    "rule_binding_checks": 2,
+    "scope": "legacy CAT cryptographic reconstruction, 4 prior exact WAVs, two rule preimages; not independent exhaustive full baseline package delta; terminal source pipeline asserts 3/135."
+  },
+  "volume_model": {
+    "ref": "MeridianOXC/OpenXcom@668880bb756852f0734cfe92e438e400080a2f4d src/Engine/Game.cpp 409\u2013445",
+    "room_ambient_multiplier": 0.65,
+    "note": "linear mono nearest int; no SDL position/pan/effect, source-to-sink resampling, other channel gain, or perceptual claim"
+  },
+  "source_components": {
+    "music_peak": 7157.0,
+    "music_rms": 2181.9517154404043,
+    "ambience_peak": 2094.0,
+    "ambience_rms": 599.0022557331431,
+    "event_peak": 3799.0,
+    "event_rms": 418.447897422299,
+    "theoretical_three_stem_peak_bound_at_full_slider": 12313.828125
+  },
+  "synthetic_cases": 54,
+  "summary": [
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "cases": 6,
+      "max_peak": 0.0,
+      "clipped": 0,
+      "gain_error_max": 0.0,
+      "event_snr_db_range": null,
+      "pulse_corr_min": 0.0,
+      "no_event_corr_max": 0.0,
+      "min_margin": 0.0,
+      "blind_event_lag_within_1_sample_count": 0
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "cases": 6,
+      "max_peak": 6610.0,
+      "clipped": 0,
+      "gain_error_max": 6.661338147750939e-16,
+      "event_snr_db_range": null,
+      "pulse_corr_min": -0.01442900416285269,
+      "no_event_corr_max": 0.08133783745843758,
+      "min_margin": -0.07598364597696596,
+      "blind_event_lag_within_1_sample_count": 0
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "cases": 6,
+      "max_peak": 6646.0,
+      "clipped": 0,
+      "gain_error_max": 1.3598342384485429e-05,
+      "event_snr_db_range": [
+        -34.80236768203305,
+        -32.32721236373497
+      ],
+      "pulse_corr_min": 0.006108262841470266,
+      "no_event_corr_max": 0.08240089259814744,
+      "min_margin": -0.055084453723682814,
+      "blind_event_lag_within_1_sample_count": 1
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "cases": 6,
+      "max_peak": 3336.0,
+      "clipped": 0,
+      "gain_error_max": 1.3623978465437947e-05,
+      "event_snr_db_range": [
+        -15.59653840757429,
+        -13.160302413293198
+      ],
+      "pulse_corr_min": 0.1690591342793903,
+      "no_event_corr_max": 0.09617498211737512,
+      "min_margin": 0.0883676568141719,
+      "blind_event_lag_within_1_sample_count": 6
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "cases": 6,
+      "max_peak": 4567.0,
+      "clipped": 0,
+      "gain_error_max": 2.2331137813136337e-05,
+      "event_snr_db_range": [
+        -19.609191967321593,
+        -17.14762476730796
+      ],
+      "pulse_corr_min": 0.10274638199986193,
+      "no_event_corr_max": 0.0869109736293245,
+      "min_margin": 0.03211419862107984,
+      "blind_event_lag_within_1_sample_count": 6
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "cases": 6,
+      "max_peak": 4078.0,
+      "clipped": 0,
+      "gain_error_max": 2.0604804481183514e-05,
+      "event_snr_db_range": [
+        -11.638394231855552,
+        -9.268807398826068
+      ],
+      "pulse_corr_min": 0.2655462318787,
+      "no_event_corr_max": 0.11624409297806926,
+      "min_margin": 0.17021278319131372,
+      "blind_event_lag_within_1_sample_count": 6
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "cases": 6,
+      "max_peak": 4060.0,
+      "clipped": 0,
+      "gain_error_max": 1.4936496717243841e-05,
+      "event_snr_db_range": [
+        -0.8877458919732796,
+        2.5390644556796644
+      ],
+      "pulse_corr_min": 0.6871310413259185,
+      "no_event_corr_max": 0.17999602204923185,
+      "min_margin": 0.5211614808166652,
+      "blind_event_lag_within_1_sample_count": 6
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "cases": 6,
+      "max_peak": 4314.0,
+      "clipped": 0,
+      "gain_error_max": 2.0472246237579483e-05,
+      "event_snr_db_range": [
+        -2.282624353312453,
+        1.0290296031690593
+      ],
+      "pulse_corr_min": 0.6282471348355726,
+      "no_event_corr_max": 0.1599991428098173,
+      "min_margin": 0.4700365736274784,
+      "blind_event_lag_within_1_sample_count": 6
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "cases": 6,
+      "max_peak": 9709.0,
+      "clipped": 0,
+      "gain_error_max": 1.7176998514334407e-05,
+      "event_snr_db_range": [
+        -15.598172703116726,
+        -13.163420412038953
+      ],
+      "pulse_corr_min": 0.16868298484749256,
+      "no_event_corr_max": 0.09693421450482301,
+      "min_margin": 0.08749694000975125,
+      "blind_event_lag_within_1_sample_count": 6
+    }
+  ],
+  "cases": [
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 2384.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -13.892364739347139,
+      "joint_gain_error_max": 4.164179778387567e-06,
+      "pulse_corr_exact": 0.1690591342793903,
+      "pulse_blind_best_corr": 0.1690591342793903,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08069147746521839,
+      "pulse_exact_minus_negative_max": 0.0883676568141719,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3336.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -13.160302413293198,
+      "joint_gain_error_max": 6.405011441057429e-06,
+      "pulse_corr_exact": 0.25049589814216744,
+      "pulse_blind_best_corr": 0.25049589814216744,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.06819482243422914,
+      "pulse_exact_minus_negative_max": 0.1823010757079383,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 2513.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -15.59653840757429,
+      "joint_gain_error_max": 1.3623978465437947e-05,
+      "pulse_corr_exact": 0.19586065331832986,
+      "pulse_blind_best_corr": 0.19586065331832986,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08652609518047112,
+      "pulse_exact_minus_negative_max": 0.10933455813785874,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 2110.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.681008312389041,
+      "joint_gain_error_max": 2.5177974188328456e-06,
+      "pulse_corr_exact": 0.19425862736217184,
+      "pulse_blind_best_corr": 0.19425862736217184,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.09617498211737512,
+      "pulse_exact_minus_negative_max": 0.09808364524479672,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 2280.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.285031370298531,
+      "joint_gain_error_max": 1.2856915807046843e-05,
+      "pulse_corr_exact": 0.19727877044719205,
+      "pulse_blind_best_corr": 0.19727877044719205,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08315930425553665,
+      "pulse_exact_minus_negative_max": 0.1141194661916554,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        80
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.21875,
+        0.34375
+      ],
+      "peak": 2427.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.281873372002147,
+      "joint_gain_error_max": 4.992665158243259e-06,
+      "pulse_corr_exact": 0.18941262766384293,
+      "pulse_blind_best_corr": 0.18941262766384293,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.09088922367984499,
+      "pulse_exact_minus_negative_max": 0.09852340398399793,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 2452.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -10.037859391141705,
+      "joint_gain_error_max": 2.0604804481183514e-05,
+      "pulse_corr_exact": 0.2655462318787,
+      "pulse_blind_best_corr": 0.2655462318787,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.09504764554654895,
+      "pulse_exact_minus_negative_max": 0.1704985863321511,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 4078.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -9.268807398826068,
+      "joint_gain_error_max": 8.81184603651608e-06,
+      "pulse_corr_exact": 0.3587474243676255,
+      "pulse_blind_best_corr": 0.3587474243676255,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08050769312789825,
+      "pulse_exact_minus_negative_max": 0.2782397312397273,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 3120.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -11.638394231855552,
+      "joint_gain_error_max": 8.52512883642298e-06,
+      "pulse_corr_exact": 0.2865744186578212,
+      "pulse_blind_best_corr": 0.2865744186578212,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.09853373838052654,
+      "pulse_exact_minus_negative_max": 0.18804068027729465,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 2769.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -11.022781665820709,
+      "joint_gain_error_max": 4.56058172837448e-06,
+      "pulse_corr_exact": 0.286456876169383,
+      "pulse_blind_best_corr": 0.286456876169383,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.11624409297806926,
+      "pulse_exact_minus_negative_max": 0.17021278319131372,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 2986.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -10.33250175010764,
+      "joint_gain_error_max": 1.5096768373190628e-06,
+      "pulse_corr_exact": 0.2983122464241312,
+      "pulse_blind_best_corr": 0.2983122464241312,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08986137777407448,
+      "pulse_exact_minus_negative_max": 0.2084508686500567,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        100,
+        80
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.34375,
+        0.3515625,
+        0.546875
+      ],
+      "peak": 2577.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -10.395567157878165,
+      "joint_gain_error_max": 1.208869868607465e-05,
+      "pulse_corr_exact": 0.29060228099072183,
+      "pulse_blind_best_corr": 0.29060228099072183,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.0942956779233565,
+      "pulse_exact_minus_negative_max": 0.19630660306736533,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3726.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -17.858146742511124,
+      "joint_gain_error_max": 8.949731733598476e-06,
+      "pulse_corr_exact": 0.10274638199986193,
+      "pulse_blind_best_corr": 0.10274638199986193,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.07063218337878209,
+      "pulse_exact_minus_negative_max": 0.03211419862107984,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 4567.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -17.14762476730796,
+      "joint_gain_error_max": 9.505272955623312e-06,
+      "pulse_corr_exact": 0.17411237887215622,
+      "pulse_blind_best_corr": 0.17411237887215622,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.05944628867288757,
+      "pulse_exact_minus_negative_max": 0.11466609019926866,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3576.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -19.609191967321593,
+      "joint_gain_error_max": 1.2341825499806447e-05,
+      "pulse_corr_exact": 0.13476925136467155,
+      "pulse_blind_best_corr": 0.13476925136467155,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.07766095233323234,
+      "pulse_exact_minus_negative_max": 0.057108299031439214,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3371.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -18.534361725833747,
+      "joint_gain_error_max": 2.1193631925542356e-05,
+      "pulse_corr_exact": 0.12795024565903518,
+      "pulse_blind_best_corr": 0.12795024565903518,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.0869109736293245,
+      "pulse_exact_minus_negative_max": 0.04103927202971068,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3465.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -18.29992443849106,
+      "joint_gain_error_max": 2.2331137813136337e-05,
+      "pulse_corr_exact": 0.12863505416150364,
+      "pulse_blind_best_corr": 0.12863505416150364,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.07814967176456944,
+      "pulse_exact_minus_negative_max": 0.0504853823969342,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        80,
+        100
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.546875,
+        0.21875,
+        0.34375
+      ],
+      "peak": 3728.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -18.263988354057354,
+      "joint_gain_error_max": 7.939363108167008e-06,
+      "pulse_corr_exact": 0.1198605369100369,
+      "pulse_blind_best_corr": 0.1198605369100369,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08493524763861787,
+      "pulse_exact_minus_negative_max": 0.034925289271419024,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 6941.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -13.89665473816101,
+      "joint_gain_error_max": 1.7445219515632715e-06,
+      "pulse_corr_exact": 0.16868298484749256,
+      "pulse_blind_best_corr": 0.16868298484749256,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.0811860448377413,
+      "pulse_exact_minus_negative_max": 0.08749694000975125,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 9709.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -13.163420412038953,
+      "joint_gain_error_max": 1.6280593698625445e-05,
+      "pulse_corr_exact": 0.2504648040275454,
+      "pulse_blind_best_corr": 0.2504648040275454,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.06862097371432502,
+      "pulse_exact_minus_negative_max": 0.18184383031322038,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 7309.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -15.598172703116726,
+      "joint_gain_error_max": 1.7176998514334407e-05,
+      "pulse_corr_exact": 0.1959308605906131,
+      "pulse_blind_best_corr": 0.1959308605906131,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08693068560162433,
+      "pulse_exact_minus_negative_max": 0.10900017498898877,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 6138.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.691257123823746,
+      "joint_gain_error_max": 1.8630320141044265e-06,
+      "pulse_corr_exact": 0.19418677081964048,
+      "pulse_blind_best_corr": 0.19418677081964048,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.09693421450482301,
+      "pulse_exact_minus_negative_max": 0.09725255631481747,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 6632.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.286588797242922,
+      "joint_gain_error_max": 5.1075136168199364e-06,
+      "pulse_corr_exact": 0.19723981261052104,
+      "pulse_blind_best_corr": 0.19723981261052104,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.08338854047504063,
+      "pulse_exact_minus_negative_max": 0.11385127213548041,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        128
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 7074.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -14.285241287964737,
+      "joint_gain_error_max": 2.276354025387839e-06,
+      "pulse_corr_exact": 0.18939720804458554,
+      "pulse_blind_best_corr": 0.18939720804458554,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.0911129167348743,
+      "pulse_exact_minus_negative_max": 0.09828429130971124,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6646.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -33.01038050331912,
+      "joint_gain_error_max": 6.414730529771817e-06,
+      "pulse_corr_exact": 0.006108262841470266,
+      "pulse_blind_best_corr": 0.05551448938469314,
+      "pulse_blind_best_lag_error_samples": -4110,
+      "pulse_no_event_max_corr": 0.055505054637227394,
+      "pulse_exact_minus_negative_max": -0.04939679179575713,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6583.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -32.32721236373497,
+      "joint_gain_error_max": 1.3598342384485429e-05,
+      "pulse_corr_exact": 0.06036043248158606,
+      "pulse_blind_best_corr": 0.06036043248158606,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.048665818178139954,
+      "pulse_exact_minus_negative_max": 0.011694614303446108,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6391.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -34.80236768203305,
+      "joint_gain_error_max": 3.3781600271287626e-06,
+      "pulse_corr_exact": 0.046255422674046164,
+      "pulse_blind_best_corr": 0.06366336885690975,
+      "pulse_blind_best_lag_error_samples": 28039,
+      "pulse_no_event_max_corr": 0.06366336885690976,
+      "pulse_exact_minus_negative_max": -0.0174079461828636,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6198.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -33.547733850236924,
+      "joint_gain_error_max": 3.8086512134521966e-06,
+      "pulse_corr_exact": 0.027316438874464624,
+      "pulse_blind_best_corr": 0.08240089259814742,
+      "pulse_blind_best_lag_error_samples": 29067,
+      "pulse_no_event_max_corr": 0.08240089259814744,
+      "pulse_exact_minus_negative_max": -0.055084453723682814,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6468.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -33.50361808727269,
+      "joint_gain_error_max": 8.78159612048568e-06,
+      "pulse_corr_exact": 0.029088391157167715,
+      "pulse_blind_best_corr": 0.0702382941807971,
+      "pulse_blind_best_lag_error_samples": 27435,
+      "pulse_no_event_max_corr": 0.0702382941807971,
+      "pulse_exact_minus_negative_max": -0.04114990302362939,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        40,
+        128
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0703125,
+        0.109375
+      ],
+      "peak": 6499.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -33.433841933405205,
+      "joint_gain_error_max": 2.5450880646177287e-06,
+      "pulse_corr_exact": 0.01830624626833161,
+      "pulse_blind_best_corr": 0.07062837664773146,
+      "pulse_blind_best_lag_error_samples": 10004,
+      "pulse_no_event_max_corr": 0.07062837664773144,
+      "pulse_exact_minus_negative_max": -0.05232213037939984,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 3547.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 0.014827276205798847,
+      "joint_gain_error_max": 2.0472246237579483e-05,
+      "pulse_corr_exact": 0.6751446515018862,
+      "pulse_blind_best_corr": 0.6751446515018862,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.1418871745491248,
+      "pulse_exact_minus_negative_max": 0.5332574769527614,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4314.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 1.0290296031690593,
+      "joint_gain_error_max": 6.534677821523616e-06,
+      "pulse_corr_exact": 0.7582290711540969,
+      "pulse_blind_best_corr": 0.7582290711540969,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.1496280076587593,
+      "pulse_exact_minus_negative_max": 0.6086010634953376,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4238.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 0.034633946036818075,
+      "joint_gain_error_max": 2.860054231001996e-06,
+      "pulse_corr_exact": 0.728125994828194,
+      "pulse_blind_best_corr": 0.728125994828194,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.13668077199451023,
+      "pulse_exact_minus_negative_max": 0.5914452228336837,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 3872.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -2.282624353312453,
+      "joint_gain_error_max": 9.487176449107793e-06,
+      "pulse_corr_exact": 0.6282471348355726,
+      "pulse_blind_best_corr": 0.6282471348355726,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.15821056120809418,
+      "pulse_exact_minus_negative_max": 0.4700365736274784,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4223.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 0.8908080876638222,
+      "joint_gain_error_max": 9.964509896098761e-06,
+      "pulse_corr_exact": 0.7442489762223449,
+      "pulse_blind_best_corr": 0.7442489762223449,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.15231841338683857,
+      "pulse_exact_minus_negative_max": 0.5919305628355063,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        40
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.109375,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4028.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -0.011594416354008253,
+      "joint_gain_error_max": 5.196738861457106e-07,
+      "pulse_corr_exact": 0.7115820910019158,
+      "pulse_blind_best_corr": 0.7115820910019158,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.1599991428098173,
+      "pulse_exact_minus_negative_max": 0.5515829481920985,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6610.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 6.661338147750939e-16,
+      "pulse_corr_exact": -0.01442900416285269,
+      "pulse_blind_best_corr": 0.05300012219715786,
+      "pulse_blind_best_lag_error_samples": -4736,
+      "pulse_no_event_max_corr": 0.05300012219715786,
+      "pulse_exact_minus_negative_max": -0.06742912636001056,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6610.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 4.440892098500626e-16,
+      "pulse_corr_exact": 0.035874699221702035,
+      "pulse_blind_best_corr": 0.04889274552320067,
+      "pulse_blind_best_lag_error_samples": 39927,
+      "pulse_no_event_max_corr": 0.04889274552320067,
+      "pulse_exact_minus_negative_max": -0.013018046301498637,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6409.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 3.3306690738754696e-16,
+      "pulse_corr_exact": 0.02738568206695856,
+      "pulse_blind_best_corr": 0.06173731891237922,
+      "pulse_blind_best_lag_error_samples": 28887,
+      "pulse_no_event_max_corr": 0.06173731891237922,
+      "pulse_exact_minus_negative_max": -0.034351636845420655,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6205.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 6.661338147750939e-16,
+      "pulse_corr_exact": 0.005354191481471623,
+      "pulse_blind_best_corr": 0.08133783745843758,
+      "pulse_blind_best_lag_error_samples": 29067,
+      "pulse_no_event_max_corr": 0.08133783745843758,
+      "pulse_exact_minus_negative_max": -0.07598364597696596,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6539.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 2.220446049250313e-16,
+      "pulse_corr_exact": 0.007944011286079477,
+      "pulse_blind_best_corr": 0.0684482124074829,
+      "pulse_blind_best_lag_error_samples": 27436,
+      "pulse_no_event_max_corr": 0.0684482124074829,
+      "pulse_exact_minus_negative_max": -0.06050420112140342,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        128
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "peak": 6435.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 6.661338147750939e-16,
+      "pulse_corr_exact": -0.00332701850341818,
+      "pulse_blind_best_corr": 0.06713140253290753,
+      "pulse_blind_best_lag_error_samples": 9394,
+      "pulse_no_event_max_corr": 0.06713140253290753,
+      "pulse_exact_minus_negative_max": -0.07045842103632571,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 3508.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 1.4013753527409778,
+      "joint_gain_error_max": 1.4543584963000455e-06,
+      "pulse_corr_exact": 0.7348040034759361,
+      "pulse_blind_best_corr": 0.7348040034759361,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.16596956050925327,
+      "pulse_exact_minus_negative_max": 0.5688344429666828,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4019.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 2.35901162015034,
+      "joint_gain_error_max": 1.4936496717243841e-05,
+      "pulse_corr_exact": 0.7995410450807082,
+      "pulse_blind_best_corr": 0.7995410450807082,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.17999602204923185,
+      "pulse_exact_minus_negative_max": 0.6195450230314764,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 3995.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 2.105006764076097,
+      "joint_gain_error_max": 1.3004203637922984e-05,
+      "pulse_corr_exact": 0.7981262070564157,
+      "pulse_blind_best_corr": 0.7981262070564157,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.16596956050925327,
+      "pulse_exact_minus_negative_max": 0.6321566465471624,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 3621.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": -0.8877458919732796,
+      "joint_gain_error_max": 1.7828524943030999e-06,
+      "pulse_corr_exact": 0.6871310413259185,
+      "pulse_blind_best_corr": 0.6871310413259185,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.16596956050925327,
+      "pulse_exact_minus_negative_max": 0.5211614808166652,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4060.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 2.5390644556796644,
+      "joint_gain_error_max": 1.695760933673185e-06,
+      "pulse_corr_exact": 0.801625325922499,
+      "pulse_blind_best_corr": 0.801625325922499,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.16596956050925332,
+      "pulse_exact_minus_negative_max": 0.6356557654132458,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        128,
+        0
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.6484375,
+        1.0
+      ],
+      "peak": 4008.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": 1.4319081074097926,
+      "joint_gain_error_max": 2.130557184010229e-06,
+      "pulse_corr_exact": 0.7677638782317027,
+      "pulse_blind_best_corr": 0.7677638782317027,
+      "pulse_blind_best_lag_error_samples": 0,
+      "pulse_no_event_max_corr": 0.17999602204923185,
+      "pulse_exact_minus_negative_max": 0.5877678561824708,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        0,
+        0
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        17231,
+        62477
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        100037,
+        94291
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        231722,
+        110911
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        408127,
+        2051
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    },
+    {
+      "sliders": [
+        0,
+        0
+      ],
+      "phases_samples": [
+        671203,
+        82732
+      ],
+      "gain_music_amb_event": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak": 0.0,
+      "clip_count": 0,
+      "event_to_background_rms_db": null,
+      "joint_gain_error_max": 0.0,
+      "pulse_corr_exact": 0.0,
+      "pulse_blind_best_corr": 0.0,
+      "pulse_blind_best_lag_error_samples": -20749,
+      "pulse_no_event_max_corr": 0.0,
+      "pulse_exact_minus_negative_max": 0.0,
+      "time": 0.9409977324263038
+    }
+  ]
+}
