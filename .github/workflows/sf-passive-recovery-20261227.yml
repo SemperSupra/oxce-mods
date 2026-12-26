@@ -101,6 +101,21 @@ jobs:
           run-id: 51980962558
           name: opening-withdrawal-duration
           path: ${{ runner.temp }}/withdrawal
+      - name: Confirm exact previous native completion artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          gh api repos/SemperSupra/oxce-mods/actions/artifacts/17943372213 > "$RUNNER_TEMP/recovery-checkpoint-artifact.json"
+          jq -e '.digest=="sha256:7d88f0f47450b5d6b083556b9fd84c51c218377d93bbe0a026b022c63e27e0ae" and .workflow_run.id==52028052482 and .name=="progression-native-no-sample-recovery" and .expired==false' "$RUNNER_TEMP/recovery-checkpoint-artifact.json"
+      - name: Download exact prior engine-written completion checkout
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 52028052482
+          name: progression-native-no-sample-recovery
+          path: ${{ runner.temp }}/recovery-checkpoint
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -131,9 +146,13 @@ jobs:
           cp experiments/stock-passive-recovery-20261227/test_controls.py "$RUNNER_TEMP/withdrawal/campaign-opening/"
           /usr/bin/python3 -B "$RUNNER_TEMP/withdrawal/campaign-opening/test_controls.py" -v
           /usr/bin/python3 -O -B "$RUNNER_TEMP/withdrawal/campaign-opening/test_controls.py" -v
+          cp="$RUNNER_TEMP/recovery-checkpoint/recovery-observer/no-sample-recovery/evidence/shell-advance-1-4.sav"
+          popup="$RUNNER_TEMP/recovery-checkpoint/recovery-observer/no-sample-recovery/evidence/0014-recovery-modal.png"
+          echo "b06e343613ad317ac169df39130a5af8bc74f60f734def292b1a3383c78bbbd6  $cp" | sha256sum -c
+          echo "3a65cbda69688a2c62571081f06529db8d90ade3cb6ae9440e11ce3436c64897  $popup" | sha256sum -c
           timeout -k 10s 720s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-passive-recovery-20261227/recovery.py \
             --engine "$RUNNER_TEMP/oxce-build/bin/openxcom" --engine-data "$RUNNER_TEMP/oxce-src/bin" --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" \
-            --seed "$seed" --pre "$pre" --out "$RUNNER_TEMP/recovery-observer"
+            --seed "$seed" --pre "$pre" --checkpoint "$cp" --popup-reference "$popup" --out "$RUNNER_TEMP/recovery-observer"
       - name: Preserve actual native evidence even on refusal
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -142,6 +161,7 @@ jobs:
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/withdrawal-artifact.json
+            ${{ runner.temp }}/recovery-checkpoint-artifact.json
             ${{ runner.temp }}/recovery-observer/*/evidence
             ${{ runner.temp }}/recovery-observer/recovery-result.json
           retention-days: 7

@@ -7,7 +7,7 @@ from PIL import Image
 from progression import (Driver,read_state,check,sha,SHELL,EVIDENCE,RELAY,PASSIVE,OPENING,REPORTS,BRIEF,
                          BASE_INK,RESEARCH_INK,research_pixel_oracle,base_label_oracle,
                          contact2_modal,signal_anomaly_modal,research_completed_modal)
-from stock_font_label import match as font_match, observed
+from stock_font_label import match as font_match, observed, read_font
 SEED='a9d3077892fa027f76ef28e748ab2e03bcf051ddbcbaf2e87e125b4910ac58ab'
 PRE='b2a8622eb247fc3c21e63a65fe84246a4e81cd7e8e1acd04ac5ce8cafd7204b8'
 GAME='164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187'
@@ -102,7 +102,10 @@ class Recovery(Driver):
         raise RuntimeError('bounded shell research wait expired')
     def prove_available(self,prior):
         frame=self.open_list()
-        self.exact(frame,'* New only',(53,146,155,162));self.click(104,154)
+        checked=self.exact(frame,'* New only',(53,146,155,162),required=False)
+        unchecked=self.exact(frame,'New only',(53,146,155,162),required=False)
+        check(checked!=unchecked,'unknown filter state')
+        if checked:self.click(104,154)
         frame=self.frame('research-list-all-unfiltered');self.offer_list(frame)
         self.exact(frame,'New only',(53,146,155,162))
         rows=scan_rows(frame,self.font);print('UNFILTERED_RESEARCH_LIST',json.dumps(rows,sort_keys=True))
@@ -113,16 +116,31 @@ class Recovery(Driver):
 def main():
     p=argparse.ArgumentParser()
     for key in ('engine','engine-data','game','seed','pre','out'):p.add_argument('--'+key,type=Path,required=True)
+    p.add_argument('--checkpoint',type=Path);p.add_argument('--popup-reference',type=Path)
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     check(sha(a.engine.read_bytes())==ENGINE and sha(a.game.read_bytes())==GAME,'runtime or candidate mismatch')
     seed=a.seed.read_bytes();initial=read_state(seed);validate_failure(read_state(a.pre.read_bytes()),initial);a.out.mkdir()
-    d=Recovery(a,'no-sample-recovery',seed)
-    try:
-        s,_=d.start();route(s,initial);check(not s['discovered'] and not s['projects'] and s['scientists']==4,'cold withdrawal changed')
-        staffed=d.start_shell(s);completed,_=d.complete_shell(staffed)
-        s,raw=d.prove_available(completed)
-        check(d.shell_seen and d.recovery_offer_seen,'shell/one-offer modal not visually witnessed')
-    finally:d.close()
+    if a.checkpoint is not None:
+        checkpoint=a.checkpoint.read_bytes();s0=read_state(checkpoint);route(s0,initial)
+        check(s0['sha']=='b06e343613ad317ac169df39130a5af8bc74f60f734def292b1a3383c78bbbd6','wrong genuine completed checkpoint')
+        check(set(s0['discovered'])=={SHELL} and s0['scientists']==4 and not s0['projects'],'checkpoint completion unproved')
+        check(a.popup_reference is not None and sha(a.popup_reference.read_bytes())=='3a65cbda69688a2c62571081f06529db8d90ade3cb6ae9440e11ce3436c64897','wrong actual one-offer reference')
+        fontdir=a.engine_data/'common/Language'
+        check(exact_popup(a.popup_reference,read_font(fontdir),read_font(fontdir,big=True)),'actual one-offer popup not exact')
+        d=Recovery(a,'no-sample-completed-checkpoint',checkpoint)
+        try:
+            recalled,_=d.start();route(recalled,s0)
+            check(recalled['discovered']==s0['discovered'] and recalled['scientists']==4 and not recalled['projects'],'first checkpoint cold reload failed')
+            s,raw=d.prove_available(recalled)
+        finally:d.close()
+    else:
+        d=Recovery(a,'no-sample-recovery',seed)
+        try:
+            s,_=d.start();route(s,initial);check(not s['discovered'] and not s['projects'] and s['scientists']==4,'cold withdrawal changed')
+            staffed=d.start_shell(s);completed,_=d.complete_shell(staffed)
+            s,raw=d.prove_available(completed)
+            check(d.shell_seen and d.recovery_offer_seen,'shell/one-offer modal not visually witnessed')
+        finally:d.close()
     cold=Recovery(a,'cold-reopen',raw)
     try:
         reloaded,_=cold.start();route(reloaded,s);check(reloaded['discovered']==s['discovered'] and reloaded['scientists']==4 and not reloaded['projects'],'cold persistence failed')
