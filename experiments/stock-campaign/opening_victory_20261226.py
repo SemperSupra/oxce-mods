@@ -94,7 +94,7 @@ def main():
         print("OCR",path.name,repr(words)); return words
     sess=Session(p/"first",seed,"first")
     def active(u):
-        return u["health"]>0 and u.get("stunlevel",0)<u["health"] and all(z>=0 for z in u["position"])
+        return u["health"]>0 and u.get("stunlevel",0)<u["health"] and u.get("status") not in (6,7,8,9) and all(z>=0 for z in u["position"])
     def summary(bg):
         return {"turn":bg["turn"],"selected":bg.get("selectedUnit"),"units":[{k:u.get(k) for k in ("id","faction","position","tu","health","stunlevel","status","visible")} for u in bg["units"]]}
     def sample_count(state):
@@ -128,17 +128,26 @@ def main():
         if fire:
             command("key","e");time.sleep(.25);command("key","2");time.sleep(.25)
         click(x,y);command("mousemove",590,375)
-        time.sleep(1.0 if fire else .55)
+        time.sleep(2.2 if fire else 1.1)
         nxt=snap(("fire" if fire else "move")+"-%d"%uid,required=False)
         if nxt is None:
             time.sleep(2);nxt=snap("settle-%d"%uid,required=False)
         if nxt is None:return None,True
         if not nxt.get("battleGame"):return nxt,True
+        for settle in range(3):
+            if not any(a.get("status") in (1,2,3,4,5) for a in nxt["battleGame"]["units"]):break
+            time.sleep(1.5); nxt=snap("stable-%d-%d"%(uid,settle),required=False)
+            if nxt is None or not nxt.get("battleGame"):return nxt,True
+        check(not any(a.get("status") in (1,2,3,4,5) for a in nxt["battleGame"]["units"]),"native tactical action still unsettled")
         v=next(x for x in nxt["battleGame"]["units"] if x["id"]==uid)
-        changed=v["tu"]<u["tu"] or v["position"]!=u["position"]
-        print("LEGAL_UI_ACTION",uid,"FIRE" if fire else "MOVE",target,(x,y),"changed",changed,"position",v["position"],"tu",v["tu"])
+        moved=v["position"]!=u["position"]; spent=v["tu"]<u["tu"]
+        changed=spent or moved
+        print("LEGAL_UI_ACTION",uid,"FIRE" if fire else "MOVE",target,(x,y),"changed",changed,"moved",moved,"spent",spent,"position",v["position"],"tu",v["tu"])
         if not changed and fire:
-            command("key","Escape");time.sleep(.25)
+            # Native right map click cancels targeting; Escape invokes abandon game.
+            sess.frame("blocked-fire-%03d"%counter); command("mousemove",353,189,"click","3");time.sleep(.3)
+            after=snap("cancel-target-%d"%uid,required=False)
+            if after is not None:nxt=after
         return nxt,changed
     def debrief():
         frame=sess.frame("mission-debrief")
@@ -165,7 +174,7 @@ def main():
         def alive_enemies(bg,visible=False):
             return [u for u in bg["units"] if u["faction"]==1 and active(u) and (u.get("visible",False) or not visible)]
         outcome=None
-        for rep in range(12):
+        for rep in range(10):
             if not state or not state.get("battleGame"):break
             bg=state["battleGame"];sess.frame("turn-%02d-start"%bg["turn"])
             if not alive_enemies(bg):break
@@ -176,7 +185,7 @@ def main():
                 bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
                 if not active(unit):continue
                 state=select(uid,state)
-                for k in range(3):
+                for k in range(4):
                     if not state or not state.get("battleGame"):break
                     bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
                     if not active(unit) or unit["tu"]<10:break
@@ -198,7 +207,7 @@ def main():
             if state is None or not state.get("battleGame"):break
             bg=state["battleGame"];oldturn=bg["turn"]
             if not alive_enemies(bg):break
-            command("key","8");time.sleep(3)
+            command("key","BackSpace");time.sleep(3)
             # NextTurnState consumes first key on arrival; no tactical replay or debug input.
             nxt=None
             for attempt in range(4):
@@ -210,7 +219,7 @@ def main():
                 state=None;break
             state=nxt
             if state.get("battleGame"):
-                check(state["battleGame"]["turn"]>=oldturn,"tactical clock regressed")
+                check(state["battleGame"]["turn"]>oldturn,"no actual native turn advance")
         # If still live with enemies after bounded turns, preserve exact partial state without forcing a result.
         if state and state.get("battleGame") and alive_enemies(state["battleGame"]):
             sess.frame("bounded-combat-frontier")
