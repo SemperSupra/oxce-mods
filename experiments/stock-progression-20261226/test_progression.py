@@ -57,6 +57,21 @@ class Guards(unittest.TestCase):
  def test_mission_history_preserved(self):
   seed,now=self.final_state();now['missionStats']=[]
   with self.assertRaises(RuntimeError):p.assert_final(now,seed)
+ @unittest.skipUnless(os.environ.get('FIELD_SAVE_REFERENCE') and os.environ.get('FIELD_RECEIPT_REFERENCE'),'actual qualified shell cold seed and receipt not supplied')
+ def test_actual_field_seed_lineage(self):
+  import json
+  prior=p.read_state(Path(os.environ['FIELD_SAVE_REFERENCE']).read_bytes())
+  staffed=p.read_state((Path(os.environ['RESEARCH_ORACLE_DIR'])/'staffed-STR_SF_SURVEY_SHELL-0.sav').read_bytes())
+  initial=p.read_state((Path(os.environ['RESEARCH_ORACLE_DIR'])/'cold-input-0.sav').read_bytes())
+  raw=Path(os.environ['FIELD_RECEIPT_REFERENCE']).read_bytes()
+  self.assertEqual(p.sha(raw),os.environ['FIELD_RECEIPT_SHA'])
+  rec=json.loads(raw)
+  p.validate_field_seed(initial,staffed,prior,rec,staffed['sha'],os.environ['FIELD_SAVE_SHA'])
+  for key,val in [('sample',0),('discovered',[p.SHELL,p.PASSIVE]),('scientists',0),('projects',{p.RELAY:{'assigned':4}}),('sha','0'*64)]:
+   bad=copy.deepcopy(prior);bad[key]=val
+   with self.assertRaises(RuntimeError):p.validate_field_seed(initial,staffed,bad,rec,staffed['sha'],os.environ['FIELD_SAVE_SHA'])
+  bad=dict(rec,cold_reload_save_sha256='0'*64)
+  with self.assertRaises(RuntimeError):p.validate_field_seed(initial,staffed,prior,bad,staffed['sha'],os.environ['FIELD_SAVE_SHA'])
  @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
  def test_actual_research_pixel_oracle(self):
   root=Path(os.environ['RESEARCH_ORACLE_DIR'])
@@ -139,6 +154,7 @@ class Guards(unittest.TestCase):
   completion=Path(os.environ['COMPLETION_SCREEN_REFERENCE'])
   self.assertEqual(p.sha(completion.read_bytes()),os.environ['COMPLETION_SCREEN_SHA'])
   self.assertTrue(p.research_completed_modal(completion,small,big))
+  self.assertFalse(p.research_completed_modal(completion,small,big,p.EVIDENCE))
   for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0010-modal.png','0011-modal.png'):
    self.assertFalse(p.research_completed_modal(root/wrong,small,big))
   with tempfile.TemporaryDirectory() as work:
@@ -150,6 +166,8 @@ class Guards(unittest.TestCase):
   available=Path(os.environ['AVAILABLE_SCREEN_REFERENCE'])
   self.assertEqual(p.sha(available.read_bytes()),os.environ['AVAILABLE_SCREEN_SHA'])
   self.assertTrue(p.research_available_modal(available,small,big))
+  self.assertFalse(p.field_available_modal(available,small,big))
+  self.assertFalse(p.field_available_modal(completion,small,big))
   for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0010-modal.png','0011-modal.png'):
    self.assertFalse(p.research_available_modal(root/wrong,small,big))
   self.assertFalse(p.research_available_modal(completion,small,big))

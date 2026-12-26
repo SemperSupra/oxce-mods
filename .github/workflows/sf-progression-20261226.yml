@@ -1,4 +1,4 @@
-# Bounded continuation: verify shell research completion and offers in stock OXCE.
+# Bounded continuation: actual recovered-sample field evidence from qualified native shell cold save.
 name: Signal Frontier native recovered-sample progression
 on:
   push:
@@ -33,13 +33,15 @@ jobs:
       CHECKPOINT_ARTIFACT: progression-native-recovered-sample
       CHECKPOINT_ARTIFACT_SHA: 32c5d3577e41406e649b9bff096674627b860fa38041a784f00b3ebed02a3f05
       CHECKPOINT_SAVE_SHA: b25947cd37bb09a3a8fb1c89336941c264e46f73bb18369d76044dec8bcfd268
-      MAP_RUN_ID: 52019295748
-      MAP_ARTIFACT_ID: 17939008279
+      MAP_RUN_ID: 52027167080
+      MAP_ARTIFACT_ID: 17943275919
       MAP_ARTIFACT: progression-native-signal-anomaly-cancel
-      MAP_ARTIFACT_SHA: 9062347f97948aaa0dc1835bde01551a6d61c795b7d39fed336e70e8913be669
-      MAP_SCREEN_SHA: 84f9ab4257845ce9c972f5b7041fca196aca6c08c3f54ea86b163b0eeeea70b4
-      COMPLETION_SCREEN_SHA: bafca6d2e1aa2cfe85728f3d81403c8b2a9ef6cd7a31affd8c7efa75e73d18c9
+      MAP_ARTIFACT_SHA: 8d5b849511011d85f1747e3830e1b599d457c7efb7d34f20bde33cca7e3c1d95
+      MAP_SCREEN_SHA: ba54fa0abdd04792a58407a0a3cdf4604eecb74b814d71490a77dd3b0610bd2b
+      COMPLETION_SCREEN_SHA: 9801baf7f1a003fce14961ea7dc270ff0a121bffd20cf6a4b0eb829af8b34eab
       AVAILABLE_SCREEN_SHA: 2874b33f79b6eaabcb0660bdc08a7775ae6dd442e5bf807ee683395919e4f6f2
+      FIELD_SAVE_SHA: 84fee962420bd0f1355317ca545922796b9aed3716a40af2119fc25dd4a4d140
+      FIELD_RECEIPT_SHA: ca75c8d9d7ebbda8482eb41a2bc74e77288d1558b326947f5e5bd97fbb3c9f91
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -122,7 +124,7 @@ jobs:
           import os,re
           for k in ('VICTORY_RUN_ID','VICTORY_ARTIFACT_ID','PRE_RUN_ID','PRE_ARTIFACT_ID'):
               if not re.fullmatch(r'[0-9]+',os.environ[k]): raise RuntimeError(k+' not set to verified public handle')
-          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA','MAP_ARTIFACT_SHA','MAP_SCREEN_SHA','COMPLETION_SCREEN_SHA','AVAILABLE_SCREEN_SHA'):
+          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA','MAP_ARTIFACT_SHA','MAP_SCREEN_SHA','COMPLETION_SCREEN_SHA','AVAILABLE_SCREEN_SHA','FIELD_SAVE_SHA','FIELD_RECEIPT_SHA'):
               if not re.fullmatch(r'[0-9a-f]{64}',os.environ[k]): raise RuntimeError(k+' not set to verified sha256')
           PYVERIFY
           for stamp in VICTORY PRE CHECKPOINT MAP; do
@@ -154,7 +156,7 @@ jobs:
           run-id: ${{ env.CHECKPOINT_RUN_ID }}
           name: ${{ env.CHECKPOINT_ARTIFACT }}
           path: ${{ runner.temp }}/checkpoint
-      - name: Download exact globe-map and native research dialog references
+      - name: Download exact qualified shell cold save, receipt and stock dialog references
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           github-token: ${{ github.token }}
@@ -175,18 +177,22 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml tesseract-ocr
           ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
           ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
-      - name: Verify native shell completion, guarded offers and cold reload
+      - name: Verify native recovered field sample allocation, completion and cold reload
         run: |
           set -euxo pipefail
           echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
           export RESEARCH_ORACLE_DIR="$RUNNER_TEMP/checkpoint/progression-observer/progression/evidence"
           export STOCK_FONT_DIR="$RUNNER_TEMP/oxce-src/bin/common/Language"
-          export MAP_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0001-checkpoint-loaded.png"
+          export MAP_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/cold-reopen-completed/evidence/0001-cold-reload-loaded.png"
           export MAP_SCREEN_SHA="$MAP_SCREEN_SHA"
           export COMPLETION_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0005-after-signal-cancel.png"
           export COMPLETION_SCREEN_SHA="$COMPLETION_SCREEN_SHA"
           export AVAILABLE_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0006-after-research-completed-ok.png"
           export AVAILABLE_SCREEN_SHA="$AVAILABLE_SCREEN_SHA"
+          export FIELD_SAVE_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/cold-reopen-completed/evidence/cold-reload-completed-save.sav"
+          export FIELD_RECEIPT_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/checkpoint-cancel-result.json"
+          test "$(sha256sum "$FIELD_SAVE_REFERENCE" | cut -d' ' -f1)" = "$FIELD_SAVE_SHA"
+          test "$(sha256sum "$FIELD_RECEIPT_REFERENCE" | cut -d' ' -f1)" = "$FIELD_RECEIPT_SHA"
           test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-research-button-pixels.png" && test -f "$RESEARCH_ORACLE_DIR/0003-current-research.png" && test -f "$RESEARCH_ORACLE_DIR/0011-modal.png"
           test "$(sha256sum "$RESEARCH_ORACLE_DIR/staffed-STR_SF_SURVEY_SHELL-0.sav" | cut -d' ' -f1)" = "$CHECKPOINT_SAVE_SHA"
           test "$(sha256sum "$MAP_SCREEN_REFERENCE" | cut -d' ' -f1)" = "$MAP_SCREEN_SHA"
@@ -219,16 +225,17 @@ jobs:
             --map-reference "$MAP_SCREEN_REFERENCE" --map-reference-sha "$MAP_SCREEN_SHA" \
             --completion-reference "$COMPLETION_SCREEN_REFERENCE" --completion-reference-sha "$COMPLETION_SCREEN_SHA" \
             --available-reference "$AVAILABLE_SCREEN_REFERENCE" --available-reference-sha "$AVAILABLE_SCREEN_SHA" \
+            --field-seed "$FIELD_SAVE_REFERENCE" --field-sha "$FIELD_SAVE_SHA" --field-receipt "$FIELD_RECEIPT_REFERENCE" --field-receipt-sha "$FIELD_RECEIPT_SHA" \
             --out "$RUNNER_TEMP/progression-cancel-observer"
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: progression-native-signal-anomaly-cancel
+          name: progression-native-field-evidence
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/progression-cancel-observer/*/evidence
-            ${{ runner.temp }}/progression-cancel-observer/checkpoint-cancel-result.json
+            ${{ runner.temp }}/progression-cancel-observer/field-result.json
             ${{ runner.temp }}/admitted-victory.json
             ${{ runner.temp }}/VICTORY-artifact.json
             ${{ runner.temp }}/PRE-artifact.json

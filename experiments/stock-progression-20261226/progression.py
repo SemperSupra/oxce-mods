@@ -150,12 +150,12 @@ def signal_anomaly_modal(frame,small,big):
         return False
 
 RESEARCH_INK={(168,188,80),(128,152,56)}
-def research_completed_modal(frame,small,big):
+def research_completed_modal(frame,small,big,topic=SHELL):
     # Actual run 52018000797 artifact 17938813652. Exact title, project, and
     # both distinct stock-font buttons must match before dismissing with OK.
     checks=(
         ("Research completed",(158,140,488,172),big,RESEARCH_INK),
-        ("Reference survey shell",(134,192,506,222),big,RESEARCH_INK),
+        (LABELS[topic],(90,192,550,224),big,RESEARCH_INK),
         ("OK",(128,292,288,324),small,BASE_INK),
         ("View reports",(352,292,512,324),small,BASE_INK),
     )
@@ -176,6 +176,25 @@ def research_available_modal(frame,small,big):
         ("Research now available",(132,38,510,70),big,RESEARCH_INK),
         ("Examine relay sample",(144,96,500,130),big,RESEARCH_INK),
         ("Passive signal survey",(144,130,500,164),big,RESEARCH_INK),
+        ("OK",(160,298,480,328),small,BASE_INK),
+        ("Allocate research",(160,330,480,360),small,BASE_INK),
+    )
+    try:
+        with Image.open(frame) as source:
+            if source.size!=(640,400):return False
+            image=source.convert('RGB')
+            return all(font_match(image,rect,font,label,ink)
+                       for label,rect,font,ink in checks)
+    except (OSError,ValueError):
+        return False
+
+def field_available_modal(frame,small,big):
+    # Source-derived expected single newly available topic: RELAY requires
+    # EVIDENCE. Not a prior observed frame; refuse extra offers or changed
+    # geometry/labels rather than assume the screen is equivalent.
+    checks=(
+        ("Research now available",(132,38,510,70),big,RESEARCH_INK),
+        (LABELS[RELAY],(90,96,550,166),big,RESEARCH_INK),
         ("OK",(160,298,480,328),small,BASE_INK),
         ("Allocate research",(160,330,480,360),small,BASE_INK),
     )
@@ -313,9 +332,13 @@ class Driver:
     def offer_list(self,frame):
         self.exact(frame,'NEW RESEARCH PROJECTS',(53,38,267,54))
         self.exact(frame,'OK',(164,146,267,162))
-    def project(self,topic,prior):
+    def project(self,topic,prior,strict_map=False):
         label=LABELS[topic]
-        self.require('BASES',(257,12,320,23),7);self.click(284,17)
+        if strict_map:
+            frame=self.frame('base-entry-guard')
+            check(checkpoint_map_oracle(frame,self.args.map_reference),'map entry guard refused')
+        else:self.require('BASES',(257,12,320,23),7)
+        self.click(284,17)
         frame=self.frame('research-button-pixels');digest=research_pixel_oracle(frame);print('PASS_RESEARCH_RGB_ORACLE',digest);self.click(251,129)
         frame=self.frame('current-research');self.current_research(frame);self.click(80,184)
         frame=self.frame('research-offers');self.offer_list(frame);matches=[]
@@ -336,7 +359,12 @@ class Driver:
         frame=self.frame('research-list-return');self.offer_list(frame);self.click(215,154)
         frame=self.frame('current-research-return');self.current_research(frame);self.click(238,184)
         frame=self.frame('base-return-pixels');base_label_oracle(frame);print('PASS_BASE_RETURN_MASKS');self.click(251,194)
-        state,_=self.safe_snap('staffed-'+topic);assert_project(state,topic,prior);return state
+        if strict_map:
+            frame=self.frame('staffed-map-return')
+            check(checkpoint_map_oracle(frame,self.args.map_reference),'map return guard refused')
+            state,_=self.snap('staffed-'+topic)
+        else:state,_=self.safe_snap('staffed-'+topic)
+        assert_project(state,topic,prior);return state
     def advance(self,prior,topic=None):
         # Research needs daily ticks. One explicitly bounded pulse at 1-day
         # mode; site detection after RELAY uses 30-minute mode to avoid expiry.
@@ -452,6 +480,125 @@ def resume_signal_cancel(args,initial,before):
         print('PASS_NATIVE_RESEARCH_COMPLETION_COLD_RELOAD',json.dumps(result,sort_keys=True))
     finally:d.close()
 
+def validate_field_seed(initial,staffed,prior,receipt,checkpoint_sha,field_sha):
+    # All inputs are exact native save byte readbacks, never reconstructed.
+    assert_route(staffed,initial);assert_project(staffed,SHELL,initial)
+    assert_complete(prior,SHELL,staffed)
+    check(receipt.get('status')=='NATIVE_RESEARCH_COMPLETE_COLD_RELOAD_PASS'
+          and receipt.get('input_checkpoint_sha256')==checkpoint_sha
+          and receipt.get('cold_reload_save_sha256')==field_sha
+          and receipt.get('output_discovered')==[SHELL]
+          and receipt.get('output_projects')=={}
+          and receipt.get('parent_victory_run')=='https://github.com/SemperSupra/oxce-mods/actions/runs/51984451756',
+          'native shell completion receipt not bound to exact cold input lineage')
+    check(prior['sha']==field_sha and staffed['sha']==checkpoint_sha,
+          'native checkpoint byte identities do not match')
+    check(prior['discovered']==[SHELL] and not prior['projects']
+          and prior['scientists']==4 and prior['sample']==3
+          and prior['shells']==5 and prior['soldiers']==3 and count_event(prior)==0,
+          'cold shell input not at exact expected progression gate')
+
+def read_loaded_map(d):
+    check(d.wait(lambda:'OpenXcom started successfully!' in d.health(),24),'startup missing')
+    check(d.wait(lambda:'Loading saved game passed as parameter' in d.health(),14),
+          'native checkpoint load request missing')
+    time.sleep(2)
+    frame=d.frame('checkpoint-loaded')
+    check(checkpoint_map_oracle(frame,d.args.map_reference),
+          f'loaded checkpoint is not the known globe-map screen: {frame.name}')
+    return frame
+
+def field_pause_and_dismiss(d):
+    # Bounded map pulse; never issue a popup action unless exact matching
+    # labels in disjoint native rectangles affirm both identity and button.
+    d.key('6')
+    for _ in range(8):
+        frame=d.frame('field-pulse-screen')
+        if checkpoint_map_oracle(frame,d.args.map_reference):
+            d.key('1')
+            frame=d.frame('field-after-slow')
+            if checkpoint_map_oracle(frame,d.args.map_reference):return
+        if contact2_modal(frame,d.font):
+            print('PASS_FIELD_KNOWN_CONTACT_2_CANCEL',frame.name)
+            d.click(128,156);continue
+        if signal_anomaly_modal(frame,d.font,d.bigfont):
+            print('PASS_FIELD_SIGNAL_ANOMALY_CANCEL',frame.name)
+            d.click(128,178);continue
+        if research_completed_modal(frame,d.font,d.bigfont,EVIDENCE):
+            print('PASS_FIELD_RESEARCH_COMPLETED_GUARDS',frame.name)
+            d.click(104,154);continue
+        if field_available_modal(frame,d.font,d.bigfont):
+            print('PASS_FIELD_RESEARCH_AVAILABLE_SIGNAL_INVESTIGATION_GUARDS',frame.name)
+            d.click(160,156);continue
+        raise RuntimeError(f'unrecognized field progression screen; refusing input: {frame.name}')
+    raise RuntimeError('bounded field modal dismissals exhausted')
+
+def resume_field(args,initial,before):
+    checkpoint=args.checkpoint.read_bytes()
+    check(sha(checkpoint)==args.checkpoint_sha,'staffed checkpoint digest mismatch')
+    lineage=json.loads(args.checkpoint_receipt.read_text())
+    check(lineage.get('status')=='NATIVE_VICTORY'
+          and lineage.get('deployment')==OPENING
+          and lineage.get('post_victory_sha256')==args.seed_sha
+          and lineage.get('pre_battle_sha256')==args.pre_battle_sha,
+          'staffed checkpoint has no admitted opening victory lineage')
+    field=args.field_seed.read_bytes()
+    check(sha(field)==args.field_sha,'field input digest mismatch')
+    raw_receipt=args.field_receipt.read_bytes()
+    check(sha(raw_receipt)==args.field_receipt_sha,'field receipt digest mismatch')
+    prior=read_state(field);staffed=read_state(checkpoint)
+    validate_field_seed(initial,staffed,prior,json.loads(raw_receipt),args.checkpoint_sha,args.field_sha)
+    d=Driver(args,'field-evidence',field)
+    try:
+        read_loaded_map(d)
+        state,raw=d.snap('field-cold-input')
+        assert_route(state,prior)
+        check(state['discovered']==prior['discovered'] and state['sample']==prior['sample']
+              and state['scientists']==4 and not state['projects'],'cold field input drift')
+        started=d.project(EVIDENCE,state,strict_map=True)
+        check(started['sample']==3 and started['shells']==5
+              and started['scientists']==0 and started['discovered']==[SHELL],
+              'field allocation did not preserve actual recovered sample or exact route')
+        current=started
+        for i in range(1,33):
+            field_pause_and_dismiss(d)
+            next_state,final_raw=d.snap('field-evidence-advance-'+str(i))
+            assert_route(next_state,current)
+            elapsed=(dt.datetime.fromisoformat(next_state['time'])-dt.datetime.fromisoformat(current['time'])).total_seconds()
+            check(0<=elapsed<=3*86400,'field observer advanced beyond three-day gap')
+            check(next_state['sample']==3 and next_state['shells']==5 and next_state['soldiers']==3,
+                  'field route unexpectedly changed recovered inventory or surviving personnel')
+            if EVIDENCE in next_state['discovered']:
+                assert_complete(next_state,EVIDENCE,current)
+                check(set(next_state['discovered'])=={SHELL,EVIDENCE} and not next_state['projects'],
+                      'field completion advanced unrelated research')
+                after=next_state;break
+            assert_project(next_state,EVIDENCE,current)
+            current=next_state
+        else:raise RuntimeError('bounded field research time advance exhausted')
+    finally:d.close()
+    cold=Driver(args,'field-cold-reopen',final_raw)
+    try:
+        read_loaded_map(cold)
+        recalled,reloaded=cold.snap('field-cold-reload-save')
+        assert_complete(recalled,EVIDENCE,after)
+        check(recalled['discovered']==after['discovered']
+              and recalled['projects']==after['projects']
+              and recalled['sample']==after['sample']
+              and recalled['shells']==after['shells']
+              and recalled['soldiers']==after['soldiers'],
+              'cold field reload changed completion/readback fields')
+    finally:cold.close()
+    result={'status':'NATIVE_FIELD_EVIDENCE_COMPLETE_COLD_RELOAD_PASS',
+            'field_input_sha256':args.field_sha,
+            'completion_save_sha256':sha(final_raw),
+            'cold_reload_save_sha256':sha(reloaded),
+            'output_discovered':recalled['discovered'],'output_projects':recalled['projects'],
+            'sample':recalled['sample'],'scientists':recalled['scientists'],
+            'parent_shell_completion_run':'https://github.com/SemperSupra/oxce-mods/actions/runs/52027167080'}
+    (args.out/'field-result.json').write_text(json.dumps(result,indent=2))
+    print('PASS_NATIVE_FIELD_EVIDENCE_COMPLETION_COLD_RELOAD',json.dumps(result,sort_keys=True))
+
 def png_bytes(im):
     import io
     b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
@@ -469,6 +616,10 @@ def main():
     p.add_argument('--completion-reference-sha')
     p.add_argument('--available-reference',type=Path)
     p.add_argument('--available-reference-sha')
+    p.add_argument('--field-seed',type=Path)
+    p.add_argument('--field-sha')
+    p.add_argument('--field-receipt',type=Path)
+    p.add_argument('--field-receipt-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -487,6 +638,10 @@ def main():
         check(a.available_reference is not None and a.available_reference_sha
               and sha(a.available_reference.read_bytes())==a.available_reference_sha,
               'exact native research-available reference missing or digest mismatch')
+        if a.field_seed is not None:
+            check(a.field_sha and a.field_receipt is not None and a.field_receipt_sha,
+                  'exact field seed and receipt bindings required')
+            resume_field(a,initial,before);return
         resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)
     try:
