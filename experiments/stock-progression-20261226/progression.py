@@ -599,6 +599,81 @@ def resume_field(args,initial,before):
     (args.out/'field-result.json').write_text(json.dumps(result,indent=2))
     print('PASS_NATIVE_FIELD_EVIDENCE_COMPLETION_COLD_RELOAD',json.dumps(result,sort_keys=True))
 
+def validate_field_partial(prior,cold_input,staffed,complete):
+    # The prior run deliberately refused the timed gate; independently
+    # preserve the actual native completed save as a cold-persistence target.
+    assert_route(cold_input,prior)
+    check(cold_input['discovered']==[SHELL] and not cold_input['projects']
+          and cold_input['scientists']==4 and cold_input['sample']==prior['sample'],
+          'partial run cold input changed the shell state')
+    assert_project(staffed,EVIDENCE,cold_input)
+    assert_complete(complete,EVIDENCE,staffed)
+    check(set(complete['discovered'])=={SHELL,EVIDENCE} and not complete['projects'],
+          'partial completion contains unexpected research')
+    for state in (cold_input,staffed,complete):
+        check(state['sample']==3 and state['shells']==5 and state['soldiers']==3,
+              'partial field progression changed inventory or soldiers')
+    elapsed=(dt.datetime.fromisoformat(complete['time'])-dt.datetime.fromisoformat(staffed['time'])).total_seconds()
+    check(elapsed==345255 and elapsed>3*86400,
+          'partial completion is not the exact known failed observation-bound interval')
+    check(len(staffed['sites'])==1 and staffed['sites'][0]['type']=='STR_SF_SIGNAL_PATROL'
+          and staffed['sites'][0]['id']==2 and not complete['sites'],
+          'incidental site expiry evidence differs')
+    return elapsed
+
+def resume_field_persistence(args,initial,before):
+    checkpoint=args.checkpoint.read_bytes()
+    check(sha(checkpoint)==args.checkpoint_sha,'staffed shell checkpoint digest mismatch')
+    lineage=json.loads(args.checkpoint_receipt.read_text())
+    check(lineage.get('status')=='NATIVE_VICTORY'
+          and lineage.get('deployment')==OPENING
+          and lineage.get('post_victory_sha256')==args.seed_sha
+          and lineage.get('pre_battle_sha256')==args.pre_battle_sha,
+          'staffed shell checkpoint missing admitted opening victory lineage')
+    field=args.field_seed.read_bytes()
+    raw_receipt=args.field_receipt.read_bytes()
+    check(sha(field)==args.field_sha and sha(raw_receipt)==args.field_receipt_sha,
+          'qualified shell cold seed or receipt digest mismatch')
+    prior=read_state(field);staffed_shell=read_state(checkpoint)
+    validate_field_seed(initial,staffed_shell,prior,json.loads(raw_receipt),args.checkpoint_sha,args.field_sha)
+    raw=[]
+    for path,expected in ((args.field_partial_input,args.field_partial_input_sha),
+                          (args.field_partial_staffed,args.field_partial_staffed_sha),
+                          (args.field_partial_complete,args.field_partial_complete_sha)):
+        check(path is not None and expected,'missing exact field partial native save binding')
+        data=path.read_bytes();check(sha(data)==expected,'field partial native save digest mismatch')
+        raw.append(data)
+    cold_input,staffed,complete=map(read_state,raw)
+    elapsed=validate_field_partial(prior,cold_input,staffed,complete)
+    cold=Driver(args,'field-partial-cold-reopen',raw[-1])
+    try:
+        read_loaded_map(cold)
+        recalled,reloaded=cold.snap('field-cold-persistence-save')
+        assert_complete(recalled,EVIDENCE,complete)
+        check(recalled['discovered']==complete['discovered']
+              and recalled['projects']==complete['projects']
+              and recalled['scientists']==complete['scientists']==4
+              and recalled['sample']==complete['sample']==3
+              and recalled['shells']==complete['shells']==5
+              and recalled['soldiers']==complete['soldiers']==3
+              and recalled['sites']==complete['sites']==[],
+              'cold field partial reload changed completion/readback fields')
+        elapsed_cold=(dt.datetime.fromisoformat(recalled['time'])-dt.datetime.fromisoformat(complete['time'])).total_seconds()
+        check(0<=elapsed_cold<=300,'cold persistence observation advanced too far')
+    finally:cold.close()
+    result={'status':'NATIVE_FIELD_COMPLETED_SAVE_COLD_PERSISTENCE_PASS',
+            'field_shell_cold_sha256':args.field_sha,
+            'field_staffed_sha256':args.field_partial_staffed_sha,
+            'completion_save_sha256':args.field_partial_complete_sha,
+            'cold_reload_save_sha256':sha(reloaded),
+            'output_discovered':recalled['discovered'],'output_projects':recalled['projects'],
+            'sample':recalled['sample'],'scientists':recalled['scientists'],
+            'timed_gate':'FAIL_OBSERVER_GAP_NOT_WAIVED','prior_elapsed_seconds':elapsed,
+            'incidental_site_expired':2,'cold_elapsed_seconds':elapsed_cold,
+            'parent_field_run':'https://github.com/SemperSupra/oxce-mods/actions/runs/52027780254'}
+    (args.out/'field-persistence-result.json').write_text(json.dumps(result,indent=2))
+    print('PASS_NATIVE_FIELD_COMPLETED_SAVE_COLD_PERSISTENCE',json.dumps(result,sort_keys=True))
+
 def png_bytes(im):
     import io
     b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
@@ -620,6 +695,9 @@ def main():
     p.add_argument('--field-sha')
     p.add_argument('--field-receipt',type=Path)
     p.add_argument('--field-receipt-sha')
+    for key in ('field-partial-input','field-partial-staffed','field-partial-complete'):
+        p.add_argument('--'+key,type=Path)
+        p.add_argument('--'+key+'-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -641,6 +719,8 @@ def main():
         if a.field_seed is not None:
             check(a.field_sha and a.field_receipt is not None and a.field_receipt_sha,
                   'exact field seed and receipt bindings required')
+            if a.field_partial_complete is not None:
+                resume_field_persistence(a,initial,before);return
             resume_field(a,initial,before);return
         resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)

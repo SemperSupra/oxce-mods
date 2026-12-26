@@ -72,6 +72,21 @@ class Guards(unittest.TestCase):
    with self.assertRaises(RuntimeError):p.validate_field_seed(initial,staffed,bad,rec,staffed['sha'],os.environ['FIELD_SAVE_SHA'])
   bad=dict(rec,cold_reload_save_sha256='0'*64)
   with self.assertRaises(RuntimeError):p.validate_field_seed(initial,staffed,prior,bad,staffed['sha'],os.environ['FIELD_SAVE_SHA'])
+ @unittest.skipUnless(os.environ.get('FIELD_PARTIAL_DIR'),'actual partial field native save directory not supplied')
+ def test_actual_field_partial_completion_without_waiving_gap(self):
+  root=Path(os.environ['FIELD_PARTIAL_DIR'])
+  read=lambda n:p.read_state((root/n).read_bytes())
+  prior=p.read_state(Path(os.environ['FIELD_SAVE_REFERENCE']).read_bytes())
+  ci=read('field-cold-input.sav');staff=read('staffed-STR_SF_FIELD_EVIDENCE.sav');done=read('field-evidence-advance-1.sav')
+  self.assertEqual(p.validate_field_partial(prior,ci,staff,done),345255)
+  for key,val in [('sample',0),('discovered',[p.SHELL]),('scientists',0),('sites',staff['sites']),('time',staff['time'])]:
+   bad=copy.deepcopy(done);bad[key]=val
+   with self.assertRaises(RuntimeError):p.validate_field_partial(prior,ci,staff,bad)
+  small=p.read_font(Path(os.environ['STOCK_FONT_DIR']));big=p.read_font(Path(os.environ['STOCK_FONT_DIR']),big=True)
+  self.assertTrue(p.research_completed_modal(root/'0013-field-after-slow.png',small,big,p.EVIDENCE))
+  self.assertFalse(p.research_completed_modal(root/'0013-field-after-slow.png',small,big,p.SHELL))
+  self.assertTrue(p.field_available_modal(root/'0014-field-pulse-screen.png',small,big))
+  self.assertFalse(p.research_available_modal(root/'0014-field-pulse-screen.png',small,big))
  @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
  def test_actual_research_pixel_oracle(self):
   root=Path(os.environ['RESEARCH_ORACLE_DIR'])
