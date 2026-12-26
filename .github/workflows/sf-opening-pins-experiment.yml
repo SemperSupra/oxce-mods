@@ -1,0 +1,58 @@
+name: Signal Frontier opening source pin repeat
+on:
+  push:
+    branches: [rdte/sf-opening-pins-20261226]
+    paths: ['.github/workflows/sf-opening-pins-experiment.yml']
+permissions:
+  contents: read
+jobs:
+  repeat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: SemperSupra/oxce-mod-studio
+          ref: 35c24afc1240ad9952061b56724971e43bc94539
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.1
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.23.12'
+          cache: false
+      - name: Verify exact candidate snapshot and independently repeat content build
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = 35c24afc1240ad9952061b56724971e43bc94539
+          mkdir "$RUNNER_TEMP/pins"
+          python3 scripts/source-build-preview.py snapshot signal-frontier signal-frontier.snapshot.json "$RUNNER_TEMP/source-list.json"
+          for cell in one two; do
+            node rdte/runtime-host/build-content.mjs --project-root "$GITHUB_WORKSPACE/signal-frontier" --source-list "$RUNNER_TEMP/source-list.json" --repository https://github.com/SemperSupra/oxce-mod-studio --commit 35c24afc1240ad9952061b56724971e43bc94539 --out "$RUNNER_TEMP/$cell" --trust-project yes
+          done
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          r=Path(os.environ["RUNNER_TEMP"])
+          a,b=[json.loads((r/i/"content/game-build.json").read_text()) for i in ("one","two")]
+          assert a["source"]["treeSha256"]==b["source"]["treeSha256"]=="5a58fd50d0c822892d5f90245ee2eac3fc3f0531b5fe6475d49959c1edaad905"
+          assert a["archive"]==b["archive"] and a["contentTreeSha256"]==b["contentTreeSha256"]
+          assert a["archive"]["sha256"]=="164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187"
+          aa=[p for p in (r/"one/content").rglob("*") if p.is_file() and p.stat().st_size==a["archive"]["size"] and hashlib.sha256(p.read_bytes()).hexdigest()==a["archive"]["sha256"]]
+          bb=[p for p in (r/"two/content").rglob("*") if p.is_file() and p.stat().st_size==b["archive"]["size"] and hashlib.sha256(p.read_bytes()).hexdigest()==b["archive"]["sha256"]]
+          assert len(aa)==len(bb)==1 and aa[0].read_bytes()==bb[0].read_bytes()
+          receipt={"source":a["source"],"archive":a["archive"],"contentTreeSha256":a["contentTreeSha256"],"builds":2,"native":"NOT_RUN_BY_THIS_JOB"}
+          print("PASS_TWO_IDENTICAL_SOURCE_BUILDS "+json.dumps(receipt,sort_keys=True))
+          (r/"pins"/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: opening-source-repeat-pin-receipt
+          path: |
+            ${{ runner.temp }}/pins/
+            ${{ runner.temp }}/one/content/game-build.json
+            ${{ runner.temp }}/two/content/game-build.json
+          retention-days: 7
+          if-no-files-found: warn
