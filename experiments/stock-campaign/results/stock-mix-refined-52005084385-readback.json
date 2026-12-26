@@ -1,0 +1,176 @@
+{
+  "candidate": "851a9d6ac9c7792c9b96f982b9786bcef5715c7d19fcff66561e643343e42282",
+  "archiveChanges": [
+    "data/SF_ORIGINAL/SOUND/gmenbase.wav",
+    "data/SF_ORIGINAL/SOUND/gmgeo1.wav",
+    "data/SF_ORIGINAL/SOUND/gminter.wav",
+    "data/SF_ORIGINAL/SOUND/gmtactic1.wav"
+  ],
+  "nativeStatus": "PASS_NATIVE_COMBINED_STOCK_MIX",
+  "matchedState": true,
+  "arms": {
+    "combined": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 70,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 45,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "e42f20737573946f7de6f0c6314fe3b8fd177523010ac724964f7de78a61c8d5",
+      "gain": [
+        0.34266844581903816,
+        0.21783286044659192
+      ],
+      "postHoldoutCorrelation": 0.9999970466649291,
+      "postHoldoutRMSError": 0.6204461040859971,
+      "pulseCorrelation": 0.9841445430456518,
+      "pulseAbsoluteSeconds": 7.349115646258503,
+      "peak": 1393.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "music-only": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 70,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 45,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "53d6a2afa252cfa0efa877e3f83a2c246ca8120329f35fe80b4de15cea31fd8f",
+      "gain": [
+        0.3427591999544603
+      ],
+      "postHoldoutCorrelation": 0.9999977892629897,
+      "postHoldoutRMSError": 0.45488505509012395,
+      "pulseCorrelation": 0.0,
+      "pulseAbsoluteSeconds": 6.0,
+      "peak": 1175.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "effects-only": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 70,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 45,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "d7c4434c430c743e312e59a35c64245df4900c5b63eb0b8b2ee7566e40a0e1da",
+      "gain": [
+        0.21802544796213
+      ],
+      "postHoldoutCorrelation": 0.9999952492514851,
+      "postHoldoutRMSError": 0.40929287107431855,
+      "pulseCorrelation": 0.9841427073937882,
+      "pulseAbsoluteSeconds": 7.349115646258503,
+      "peak": 1192.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "mute": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 70,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 45,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "7cfdd1c5f4b163e551bc4b56f5737b5c92f14f2cbe9bd010829c7318a5c210b9",
+      "gain": [],
+      "postHoldoutCorrelation": null,
+      "postHoldoutRMSError": 0.0,
+      "pulseCorrelation": 0.0,
+      "pulseAbsoluteSeconds": 6.0,
+      "peak": 0.0,
+      "clipped": 0,
+      "nativePass": true
+    }
+  }
+}
