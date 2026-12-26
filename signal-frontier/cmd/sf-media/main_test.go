@@ -44,7 +44,7 @@ func TestOriginalMediaDeterministicAndReadable(t *testing.T) {
 			if string(content[:4]) != "RIFF" || string(content[8:12]) != "WAVE" || binary.LittleEndian.Uint32(content[24:]) != 22050 {
 				t.Fatal("not PCM WAV", p)
 			}
-			seconds, ok := map[string]int{"SOUND/gmgeo1.wav": 32, "SOUND/gminter.wav": 24, "SOUND/gmtactic1.wav": 32, "SOUND/gmenbase.wav": 32}[p]
+			seconds, ok := map[string]int{"SOUND/gmgeo1.wav": 96, "SOUND/gminter.wav": 72, "SOUND/gmtactic1.wav": 96, "SOUND/gmenbase.wav": 96}[p]
 			if !ok || len(content) != 44+22050*seconds*2 {
 				t.Fatal("wrong WAV length", p)
 			}
