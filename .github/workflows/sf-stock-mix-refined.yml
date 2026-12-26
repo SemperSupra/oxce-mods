@@ -19,7 +19,8 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git e0ab92a382d794a1e43aaa4d80d5439714199e33
-          test "$(git diff --name-only e0ab92a382d794a1e43aaa4d80d5439714199e33 -- signal-frontier | sort)" = "$(printf '%s\n' signal-frontier/cmd/sf-media/original_score.go signal-frontier/cmd/sf-media/score_groove_test.go)"
+          test "$(git diff --name-only e0ab92a382d794a1e43aaa4d80d5439714199e33 -- signal-frontier | sort)" = "$(printf '%s\n' signal-frontier/cmd/sf-media/main_test.go signal-frontier/cmd/sf-media/original_score.go signal-frontier/cmd/sf-media/score_groove_test.go)"
+          test "$(git hash-object signal-frontier/cmd/sf-media/main_test.go)" = f25221a6470e1705da5bbdd78a324875a5fbec68
           test "$(git hash-object signal-frontier/cmd/sf-media/original_score.go)" = 6537e3e0bbfb7770914d3d0dbdfc5bb1368321a2
           test "$(git hash-object signal-frontier/cmd/sf-media/score_groove_test.go)" = 50f09fe2b914e125f920df2fc09e24cd791fb359
           git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 92aaeb6ec14863a01df7df979df138dd3eff2900
