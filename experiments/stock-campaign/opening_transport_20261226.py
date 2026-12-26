@@ -44,11 +44,12 @@ def main():
             raise RuntimeError(reason)
         def frame(name):
             path=p/(name+".png"); capture(path); healthy(); return path
-        def ocr(path):
+        def ocr(path,box=None):
             src=Image.open(path).convert("L")
-            src=ImageOps.autocontrast(src).resize((src.width*3,src.height*3),Image.Resampling.NEAREST)
+            if box is not None: src=src.crop(box)
+            src=ImageOps.autocontrast(src).resize((src.width*4,src.height*4),Image.Resampling.NEAREST)
             dest=path.with_suffix(".ocr.png"); src.save(dest)
-            words=sp.check_output(["tesseract",str(dest),"stdout","--psm","11"],stderr=sp.DEVNULL,text=True).upper()
+            words=sp.check_output(["tesseract",str(dest),"stdout","--psm","6" if box is not None else "11"],stderr=sp.DEVNULL,text=True).upper()
             print("OCR",path.name,repr(words))
             return words
         def f5(label,required=True):
@@ -77,10 +78,10 @@ def main():
             command("key","i"); time.sleep(.7); a=ocr(frame("intercept-menu"))
             check("RESPOND" in a or "RESPONSE" in a,"intercept screen not recognized")
             click(60,82); frame("select-destination")
-            click(162,102); a=ocr(frame("destination-options"))
-            check("SIGNAL" in a or "ANOMAL" in a,"opening target not visually recognized")
-            if "RELAY" in a and "TEST" in a: click(128,110)
-            a=ocr(frame("confirm-destination"))
+            click(162,102); options=frame("destination-options"); a=ocr(options,(140,204,315,235))
+            check("SIGNAL" in a and "ANOMAL" in a,"opening target second row not visually recognized")
+            click(128,110)
+            a=ocr(frame("confirm-destination"),(24,144,488,208))
             check(("SIGNAL" in a or "ANOMAL" in a) and ("TARGET" in a or "OK" in a),"opening target confirmation not recognized")
             # Fast click and immediate F5 attempts capture actual destination before landing.
             command("mousemove",187,221,"click","1","sleep","0.05")
@@ -94,7 +95,7 @@ def main():
             # Near-anchor responder should arrive soon at slow speed.
             for attempt in range(5):
                 time.sleep(1.5)
-                a=ocr(frame("landing-check-"+str(attempt)))
+                a=ocr(frame("landing-check-"+str(attempt)),(50,80,462,240))
                 if ("LAND" in a or "LANO" in a) and ("SIGNAL" in a or "ANOMAL" in a):
                     print("WITNESS_NATIVE_LANDING_PROMPT")
                     command("key","Return"); time.sleep(1.5); break

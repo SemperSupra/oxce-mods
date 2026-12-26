@@ -1,4 +1,4 @@
-name: Signal Frontier stock opening cold-load and tactical transport continuation
+name: Signal Frontier stock opening transport retry with observed target-row visual oracle
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
