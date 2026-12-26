@@ -66,3 +66,20 @@ func TestSurveyPulseEndpointAndLevel(t *testing.T) {
 		t.Fatal("pulse synthesis must be deterministic")
 	}
 }
+
+
+func TestWindowPopupFamily(t *testing.T) {
+	cat := soundCatalogs()["SOUND/SAMPLE.CAT"]
+	for variant, ms := range []int{148, 157, 167} {
+		w := uiPopupWAV(variant)
+		i := variant+1
+		start := int(binary.LittleEndian.Uint32(cat[i*8:]))
+		n := int(binary.LittleEndian.Uint32(cat[i*8+4:]))
+		if !bytes.Equal(w, cat[start+1:start+1+n]) || !bytes.Equal(w, uiPopupWAV(variant)) {
+			t.Fatalf("wrong or nondeterministic popup variant %d", variant)
+		}
+		if len(w) != 44+2*(22050*ms/1000) || binary.LittleEndian.Uint16(w[44:]) != 0 || binary.LittleEndian.Uint16(w[len(w)-2:]) != 0 {
+			t.Fatalf("wrong duration or endpoints %d", variant)
+		}
+	}
+}
