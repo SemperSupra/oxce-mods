@@ -9,7 +9,7 @@ import native_tactical_ab as ab
 R,E=av.ROOT,av.EVIDENCE
 NEW=R/"build/signal-frontier-source.zip"
 RATE=22050
-PACKAGE="541bd9e83c6cf22c3b5f2f8d3893b7e623643fe47ce35cecca3e0c864135620b"
+PACKAGE=json.loads((E/"refined-composition-result.json").read_text())["candidate"]
 STOCK="d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def need(x,msg):av.require(x,msg)
@@ -38,7 +38,7 @@ def refs():
         for k in ["gmgeo1","gminter","gmtactic1","gmenbase"]:
             w=z.read("data/SF_ORIGINAL/SOUND/"+k+".wav")
             (E/(k+"-reference.wav")).write_bytes(w);music[k]=pcm(w)
-        need(sha((E/"gmtactic1-reference.wav").read_bytes())=="b3ab6d03ab98a4c500ec6400e4551aecd0e02f9ca6370a22e9a4589cd52acaa8","baseline score changed")
+        need(sha((E/"gmtactic1-reference.wav").read_bytes())=="fb5827dd55fcff03387951fabfc3f93aefd862a05cd1fc748e27bc144dd4f13c","refined score changed")
         return music,out[40],out[41]
 
 # Normalized, zero-mean matched filter over every phase in the circular source.
