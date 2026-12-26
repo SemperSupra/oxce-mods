@@ -1,4 +1,4 @@
-name: Signal Frontier stock opening transport retry with observed target-row visual oracle
+name: Signal Frontier stock opening transport retry with observed confirmation text oracle
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]

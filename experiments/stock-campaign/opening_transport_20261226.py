@@ -82,7 +82,7 @@ def main():
             check("SIGNAL" in a and "ANOMAL" in a,"opening target second row not visually recognized")
             click(128,110)
             a=ocr(frame("confirm-destination"),(24,144,488,208))
-            check(("SIGNAL" in a or "ANOMAL" in a) and ("TARGET" in a or "OK" in a),"opening target confirmation not recognized")
+            check("SIGNAL" in a and "ANOMAL" in a and ("TARGET" in a or "TRAGET" in a),"opening target confirmation not recognized")
             # Fast click and immediate F5 attempts capture actual destination before landing.
             command("mousemove",187,221,"click","1","sleep","0.05")
             travel=f5("in-transit",required=False)
