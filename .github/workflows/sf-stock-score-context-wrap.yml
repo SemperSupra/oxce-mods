@@ -1,0 +1,351 @@
+name: Signal Frontier integrated stock interception and defeat full score contexts
+on:
+  push:
+    branches: [rdte/sf-score-context-wrap-20261227]
+    paths: ['.github/workflows/sf-stock-score-context-wrap.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    name: ${{ matrix.cell }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [intercept, defeat]
+    env:
+      CELL: ${{ matrix.cell }}
+    steps:
+      - name: Fetch exact previously observed native harness only
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 2 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD^)" = ab228f91f1e84e4f7815fe0e9399b9042de55f0c
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git d4123c9b0cde1a4f43df6fb6ea8d428e52f3848a
+          git worktree add --detach "$RUNNER_TEMP/harness" d4123c9b0cde1a4f43df6fb6ea8d428e52f3848a
+          test "$(git -C "$RUNNER_TEMP/harness" hash-object experiments/stock-campaign/native_av_wall.py)" = 8c04d13d221d1b72e7483899cde27f9315c44459
+          test "$(git -C "$RUNNER_TEMP/harness" hash-object experiments/stock-campaign/native_tactical_ab.py)" = 69e132c7c6aa0ba9e614eb76257cae8cff52930b
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+      - name: Download exact final integrated audio package
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 52005084385
+          name: stock-mix-refined-1
+          path: ${{ runner.temp }}/integrated
+      - name: Verify the exact package before any native execution
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/build"
+          cp "$RUNNER_TEMP/integrated/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/"
+          echo "851a9d6ac9c7792c9b96f982b9786bcef5715c7d19fcff66561e643343e42282  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
+      - name: Download previous observed controlled intercept fixture and original controls
+        if: matrix.cell == 'intercept'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 52004146204
+          name: score-voicing-intercept-1
+          path: ${{ runner.temp }}/fixture
+      - name: Download previous observed controlled defeat fixture and original controls
+        if: matrix.cell == 'defeat'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 52004151847
+          name: score-voicing-defeat-1
+          path: ${{ runner.temp }}/fixture
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Download exact prior short score references and strategic seed
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51449138586
+          name: score-state-strategic-1
+          path: ${{ runner.temp }}/prior-strategic
+      - name: Download exact previous long score references
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51981244900
+          name: score-intercept-1
+          path: ${{ runner.temp }}/prior-long
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Native score state and held-out track identity
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          cat > "$RUNNER_TEMP/native_score_states.py" <<'PY'
+          import json, os, hashlib, wave, shutil, time, subprocess as sp
+          from pathlib import Path
+          from zipfile import ZipFile
+          import numpy as np
+          import native_av_wall as av
+          import native_tactical_ab as ab
+          R,E=av.ROOT,av.EVIDENCE
+          CELL=os.environ["CELL"]
+          NEW=R/"build/signal-frontier-source.zip"
+          result={"cell":CELL,"stock":av.sha(av.STOCK),"source":"ab228f91f1e84e4f7815fe0e9399b9042de55f0c","new":av.sha(NEW),"cases":{},"status":"NOT_QUALIFIED"}
+          def need(x,reason): av.require(x,reason)
+          def checkpoint():
+              (E/"score-state-result.json").write_text(json.dumps(result,indent=2))
+              print("SCORE_STATE",json.dumps(result),flush=True)
+          def wave_samples(p):
+              with wave.open(str(p),"rb") as f:
+                  need(f.getsampwidth()==2,"unexpected format")
+                  n=f.readframes(f.getnframes());rate=f.getframerate()
+                  a=np.frombuffer(n,dtype="<i2").astype(float).reshape(-1,f.getnchannels()).mean(axis=1)
+              if rate!=22050:
+                  a=np.interp(np.arange(int(len(a)*22050/rate))*rate/22050,np.arange(len(a)),a)
+              return a
+          def correlate(reference,observed):
+              observed=observed-observed.mean();n=len(observed); m=len(reference)
+              L=1 << (m+n-2).bit_length()
+              x=np.fft.irfft(np.fft.rfft(reference,L)*np.fft.rfft(observed[::-1],L),L)[n-1:m]
+              c=np.r_[0,np.cumsum(reference)];d=np.r_[0,np.cumsum(reference**2)]
+              sums=c[n:]-c[:-n];energy=d[n:]-d[:-n]-sums*sums/n
+              coeff=x/np.sqrt(np.clip(energy,1e-8,None)*np.sum(observed**2))
+              idx=int(np.argmax(coeff))
+              return float(coeff[idx]),idx
+          expected="gminter" if CELL=="intercept" else "gmenbase"
+          PERIOD=72 if CELL=="intercept" else 96
+          SECONDS=85 if CELL=="intercept" else 110
+          SHORT=PERIOD//3
+          priordir=R/"prior-strategic/av-evidence"
+          priorreceipt=json.loads((priordir/"archive-delta.json").read_text())
+          need(priorreceipt["candidateSha256"]=="242a07d851ca92c33512492770a824869f5a739f0521d96ea6c83c404f58e12f","wrong immediate short archive")
+          prior=priordir/("new-"+expected+"-reference.wav")
+          priorhash=[row["newSha256"] for row in priorreceipt["differences"] if row["path"].endswith("/"+expected+".wav")]
+          need(priorhash==[av.sha(prior)],"wrong short reference SHA")
+          short=wave_samples(prior)
+          need(len(short)==SHORT*22050,"wrong short reference duration")
+          short=np.tile(short,2)
+          with ZipFile(NEW) as z:
+              names=[n for n in z.namelist() if n.lower().endswith("/"+expected+".wav")]
+              need(len(names)==1,"missing new cue")
+              p=E/("new-"+expected+"-reference.wav");p.write_bytes(z.read(names[0]))
+          new=wave_samples(p)
+          result["immediate_short_reference"]={"archive":priorreceipt["candidateSha256"],"wav_sha256":av.sha(prior)}
+          result["longform_reference"]={"wav_sha256":av.sha(p),"samples":len(new)}
+          need(len(new)==PERIOD*22050,"wrong longform duration")
+          longdir=R/"prior-long/av-evidence"
+          longreceipt=json.loads((longdir/"archive-delta.json").read_text())
+          need(longreceipt["candidateSha256"]=="0e7695ad2ca64eed21731321d87f15ba9fe032394696d96ea8607069ba8901f0","wrong previous long archive")
+          longfile=longdir/("new-"+expected+"-reference.wav")
+          longhash=[row["newSha256"] for row in longreceipt["differences"] if row["path"].endswith("/"+expected+".wav")]
+          need(longhash==[av.sha(longfile)],"wrong previous long reference SHA")
+          previouslong=wave_samples(longfile)
+          need(len(previouslong)==PERIOD*22050,"wrong previous long reference duration")
+          opening=np.tile(new[:SHORT*22050],3)
+          result["previous_long_reference"]={"archive":longreceipt["candidateSha256"],"wav_sha256":av.sha(longfile)}
+          fixture=R/"fixture/av-evidence"
+          fixture_receipt=json.loads((fixture/"archive-delta.json").read_text())
+          need(fixture_receipt["candidateSha256"]=="90c756618b0977eaed2ebc3d143aa71ce06d3a85be70ac25e6ec62464a4ea60e","wrong previous refined archive")
+          need(fixture_receipt["baselineSha256"]=="c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70","wrong incumbent archive")
+          old_path=fixture/("old-"+expected+"-reference.wav")
+          oldhash=[row["oldSha256"] for row in fixture_receipt["differences"] if row["path"].endswith("/"+expected+".wav")]
+          need(oldhash==[av.sha(old_path)],"invalid incumbent WAV")
+          old=wave_samples(old_path)
+          seed=fixture/("controlled-"+CELL+"-seed.sav")
+          seeds={"intercept":"260d0c348b4e25b1a320d72b479a5b51413dbbae25e8e6c8b54955fcd486d069","defeat":"1e9de45cce936f3a535c4b36f721215d1d29a8151c636f01465fed25d19f0faa"}
+          need(av.sha(seed)==seeds[CELL],"wrong controlled fixture")
+          shutil.copyfile(seed,E/seed.name)
+          result["fixture"]={"sha256":av.sha(seed),"scope":"previously observed seeded standoff or insolvency, not natural campaign dispatch or loss"}
+          result["reference_hashes"]={"old":av.sha(old_path),"new":av.sha(p),"short":av.sha(prior),"previous_long":av.sha(longfile)}
+          refs={}
+          for track in ("gmgeo1","gmtactic1","gminter","gmenbase"):
+              for label,d,receipt,key in (("old",fixture,fixture_receipt,"oldSha256"),("short",priordir,priorreceipt,"newSha256"),("long",longdir,longreceipt,"newSha256")):
+                  path=d/(("old-" if label=="old" else "new-")+track+"-reference.wav")
+                  hashes=[x[key] for x in receipt["differences"] if x["path"].endswith("/"+track+".wav")]
+                  need(hashes==[av.sha(path)],"broken competitor reference "+label+track)
+                  refs[label+"-"+track]=wave_samples(path)
+              with ZipFile(NEW) as z:
+                  paths=[n for n in z.namelist() if n.lower().endswith("/"+track+".wav")]
+                  need(len(paths)==1,"missing integrated reference "+track)
+                  rp=E/("new-"+track+"-reference.wav");rp.write_bytes(z.read(paths[0]))
+                  hashes=[x["newSha256"] for x in fixture_receipt["differences"] if x["path"].endswith("/"+track+".wav")]
+                  need(hashes==[av.sha(rp)],"unexpected change from isolated refined cue "+track)
+                  refs["new-"+track]=wave_samples(rp)
+          checkpoint()
+
+          def evaluate(label,expected=None):
+              p=E/(label+".wav");pcm=E/(label+".pcm")
+              with wave.open(str(p),"rb") as f: need(f.readframes(f.getnframes())==pcm.read_bytes(),"WAV/raw mismatch")
+              raw=wave_samples(p)
+              rec={"pcm":av.sha(pcm),"samples":len(raw),"peak":float(np.max(np.abs(raw)))}
+              if expected:
+                  RATE=22050; span=len(new); periodic=np.tile(new,2)
+                  # Independent early cue discrimination, persisted before loop checks.
+                  windows=[]
+                  for i in range(10):
+                      pos=int((1+i*.55)*RATE); x=raw[pos:pos+4096]
+                      need(len(x)==4096 and np.std(x)>20,"insufficient active opening window")
+                      coeff={k:correlate(v,x)[0] for k,v in refs.items()}
+                      target="new-"+expected
+                      windows.append({"offset":pos,"target":coeff[target],"max_competitor":max(v for k,v in coeff.items() if k!=target),"all":coeff})
+                  rec["opening"]={"windows":windows,"pass":min(t["target"] for t in windows)>.98 and sum(t["target"]>t["max_competitor"]+.01 for t in windows)>=8}
+                  result["cases"][label]=rec;checkpoint()
+                  need(rec["opening"]["pass"],"integrated opening identity failed")
+                  # Independent early anchor determines actual source phase, not
+                  # a hard-coded assumed game startup delay.
+                  anchor_pos=RATE
+                  anchor_match,anchor_lag=correlate(new,raw[anchor_pos:anchor_pos+5*RATE])
+                  phase=anchor_lag-anchor_pos
+                  need(anchor_match>.98 and -RATE<phase<10*RATE,"invalid early cue anchor")
+                  seam=span-phase
+                  need(seam>(PERIOD-11)*RATE and seam<(PERIOD+4)*RATE and len(raw)>seam+8*RATE,"capture did not bracket native loop")
+                  rivals={"short_loop":np.tile(short,2),"previous_long":np.tile(previouslong,2),"incumbent_loop":np.tile(old,2)}
+                  def aligned_match(pos,n):
+                      x=raw[pos:pos+n]
+                      need(len(x)==n and np.std(x)>20,"insufficient active window")
+                      # Search the held-out phase neighborhood (+/-0.4s); only
+                      # the correlation peak, not assumed phase, is accepted.
+                      lo=max(0,pos+phase-8820);hi=min(len(periodic),pos+phase+8820+n)
+                      match,shift=correlate(periodic[lo:hi],x)
+                      return x,match,lo+shift
+                  def measure(pos,n):
+                      x,target,lag=aligned_match(pos,n)
+                      rr={k:correlate(v,x) for k,v in rivals.items()}
+                      return {"offset":pos,"length":n,"match":target,"lag":lag,
+                              "competitors":{k:{"match":r[0],"lag":r[1]} for k,r in rr.items()},
+                              "max_competitor_match":max(r[0] for r in rr.values())}
+                  def metrics(w,minimum):
+                      a={"min_reference_match":min(y["match"] for y in w),
+                          "margin_windows":sum(y["match"]>y["max_competitor_match"]+.01 for y in w)}
+                      phases=[y["lag"]-y["offset"] for y in w]
+                      a["lag_drift_samples"]=max(phases)-min(phases)
+                      a["max_anchor_phase_error_samples"]=max(abs(q-phase) for q in phases)
+                      a["before"]=sum(y["lag"]+y["length"]<=span for y in w)
+                      a["after"]=sum(y["lag"]>=span for y in w)
+                      a["pass"]=a["min_reference_match"]>.98 and a["margin_windows"]>=minimum and a["lag_drift_samples"]<8820 and a["max_anchor_phase_error_samples"]<8820 and a["before"]>0 and a["after"]>0
+                      return a
+                  brief=[measure(seam+int(t*RATE),4096) for t in (-6,-4.5,-3,-1.5,-.4,.4,1.5,3,4.5,6)]
+                  one=[measure(seam+int(t*RATE),RATE) for t in (-5,-3,-1.5,1,3,5)]
+                  five=[measure(seam+t*RATE,5*RATE) for t in (-6,1)]
+                  rec["anchor"]={"offset":anchor_pos,"match":anchor_match,"lag":anchor_lag,"phase":phase,"seam_capture_sample":seam}
+                  rec["brief_windows"]=brief;rec["brief_metrics"]=metrics(brief,8)
+                  rec["one_second_windows"]=one;rec["one_second_metrics"]=metrics(one,5)
+                  rec["five_second_windows"]=five;rec["five_second_metrics"]=metrics(five,2)
+                  # The 5-second bracket actually crosses the seam. A loop
+                  # of the opening phrase could explain post-wrap onset but
+                  # cannot explain the late-return-to-opening sequence.
+                  pos=seam-2*RATE;n=5*RATE
+                  cross=measure(pos,n);x=raw[pos:pos+n]
+                  wrong_open,wrong_lag=correlate(opening,x)
+                  cross["opening_loop_match"]=wrong_open;cross["opening_loop_lag"]=wrong_lag
+                  cross["pass"]=cross["match"]>.98 and cross["match"]>max(cross["max_competitor_match"],wrong_open)+.01 and cross["lag"]<span<cross["lag"]+n and abs(cross["lag"]-pos-phase)<8820
+                  rec["crossing"]=cross
+                  rec["pass"]=all(rec[k]["pass"] for k in ("brief_metrics","one_second_metrics","five_second_metrics","crossing")) and 100<rec["peak"]<32767
+              else:
+                  rec["pass"]=rec["peak"]==0 and len(raw)>=(SECONDS-1)*22050
+              result["cases"][label]=rec;checkpoint()
+              need(rec["pass"],"native wrap identity or full mute failed "+label)
+          errors={}
+          def attempt(label,fn):
+              try: return fn()
+              except Exception as e:
+                  errors[label]=str(e);result["errors"]=errors;checkpoint()
+          original_profile=av.profile
+          def explicit_ui_profile(label,volume,saved=None):
+              p,saves,argv=original_profile(label,volume,saved)
+              cfg=p/"config/options.cfg"
+              source=cfg.read_text()
+              need(source.count("  soundVolume: 0")==1 and "  uiVolume:" not in source,"unexpected stock profile schema")
+              cfg.write_text(source.replace("  soundVolume: 0","  soundVolume: 0\n  uiVolume: 0"))
+              import yaml
+              v=yaml.safe_load(cfg.read_text())["options"]
+              need(v["musicVolume"]==volume and v["soundVolume"]==0 and v["uiVolume"]==0,"explicit audio controls absent")
+              shutil.copyfile(cfg,E/(label+"-options-before.cfg"))
+              return p,saves,argv
+          av.profile=explicit_ui_profile
+          def capture_state(label,volume):
+              s=ab.Session(label,NEW,volume,seed)
+              try:
+                  s.start(saved=True)
+                  if CELL=="defeat":
+                      time.sleep(2);av.capture(label+"-report")
+                      av.command("key","Return");time.sleep(1.0);av.capture(label+"-failure-report")
+                      av.command("key","Return");time.sleep(1.0)
+                  # No additional UI inputs during the observed interval.
+                  av.capture(label+"-before")
+                  raw=E/(label+".pcm"); observed=[]
+                  targets=[6.35,20.,40.,55.,60.,65.,70.,75.,80.]+([85.,90.,95.,100.,105.] if CELL=="defeat" else [])
+                  with raw.open("wb") as file:
+                      rec=sp.Popen(["parec","--device=oxce_avqa.monitor","--raw","--format=s16le","--rate=22050","--channels=1"],stdout=file)
+                      start=time.monotonic()
+                      try:
+                          while time.monotonic()-start<SECONDS:
+                              s.healthy();elapsed=time.monotonic()-start
+                              if targets and elapsed>=targets[0]:
+                                  target=targets.pop(0)
+                                  picture=label+"-at-"+str(target).replace(".","p")
+                                  av.capture(picture)
+                                  observed.append({"requested":target,"actual":elapsed,"picture":picture,"sha256":av.sha(E/(picture+".png"))})
+                              time.sleep(.04)
+                      finally:rec.terminate();rec.wait(timeout=5)
+                  pcm=raw.read_bytes();need(len(pcm)%2==0 and len(pcm)>=22050*2*(SECONDS-1),"PCM too short")
+                  with wave.open(str(E/(label+".wav")),"wb") as f:
+                      f.setnchannels(1);f.setsampwidth(2);f.setframerate(22050);f.writeframes(pcm)
+                  av.capture(label+"-after")
+                  result.setdefault("captureClock",{})[label]={"monotonic_screens":observed,"totalSamples":len(pcm)//2}
+                  checkpoint()
+              except Exception:
+                  av.capture(label+"-failure");raise
+              finally:s.stop()
+              evaluate(label,expected if volume else None)
+          try:
+              need(CELL in ("intercept","defeat"),"wrong cell")
+              active=CELL+"-wrap-active";muted=CELL+"-wrap-muted"
+              attempt(active,lambda:capture_state(active,80))
+              attempt(muted,lambda:capture_state(muted,0))
+              need(not errors and set(result["cases"])=={active,muted} and all(c["pass"] for c in result["cases"].values()),"opening/loop/mute incomplete; preserve actual state transition")
+              result["status"]="AUDIO_PASS_REQUIRES_INDEPENDENT_NATURAL_STATE_BRACKET"
+          except Exception as e:
+              result["error"]=str(e);raise
+          finally:checkpoint()
+          PY
+          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign" timeout -k 5s 900s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/native_score_states.py"
+      - name: Retain every partial and terminal evidence artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: integrated-score-context-wrap-${{ matrix.cell }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/av-evidence
+          retention-days: 7
