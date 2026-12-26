@@ -47,6 +47,33 @@ func encodeSoundCAT(cues [][]byte) []byte {
 	return b
 }
 
+// Original survey-tool pulse: a short synthetic snap and falling resonant tail,
+// intentionally unlike a recording of any real weapon or commercial effect.
+func surveyPulseWAV() []byte {
+	const rate = 22050
+	b := cueWAV(330, -100, 240) // canonical PCM header, overwritten below
+	n := (len(b) - 44) / 2
+	state := uint32(0x20ac39d7)
+	prev, phase := 0.0, 0.0
+	for i := 0; i < n; i++ {
+		t := float64(i) / rate
+		state ^= state << 13
+		state ^= state >> 17
+		state ^= state << 5
+		white := float64(state)/4294967295.0*2 - 1
+		prev += 0.27 * (white - prev)
+		phase += 2 * math.Pi * (960*math.Exp(-t*16)+155) / rate
+		attack := math.Min(1, t*900)
+		tail := math.Min(1, float64(n-1-i)/rate*100)
+		snap := (white-prev)*math.Exp(-t*72)
+		ring := (0.65*math.Sin(phase)+0.35*math.Sin(phase*1.63))*math.Exp(-t*26)
+		body := math.Sin(2*math.Pi*114*t)*math.Exp(-t*36)
+		v := int16(math.Round(5900 * attack * tail * (0.44*snap+0.38*ring+0.18*body)))
+		binary.LittleEndian.PutUint16(b[44+2*i:], uint16(v))
+	}
+	return b
+}
+
 // Keep the stock default ID ranges addressable. GEO 0 is the button press;
 // 1..3 are window popups. Remaining cues are first-pass synthetic game audio,
 // not evidence of full event mapping, native playback or final art quality.
@@ -77,5 +104,7 @@ func soundCatalogs() map[string][]byte {
 	}
 	battle[38] = cueWAV(170, -80, 80)
 	battle[39] = cueWAV(310, -120, 105)
+	// Explicitly reserved ID 40; IDs 0..39 retain their original bytes.
+	battle = append(battle, surveyPulseWAV())
 	return map[string][]byte{"SOUND/SAMPLE.CAT": encodeSoundCAT(geo), "SOUND/SAMPLE2.CAT": encodeSoundCAT(battle)}
 }
