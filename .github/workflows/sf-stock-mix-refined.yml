@@ -25,7 +25,7 @@ jobs:
           test "$(git hash-object signal-frontier/cmd/sf-media/score_groove_test.go)" = 50f09fe2b914e125f920df2fc09e24cd791fb359
           git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 92aaeb6ec14863a01df7df979df138dd3eff2900
           git worktree add --detach "$RUNNER_TEMP/harness" 92aaeb6ec14863a01df7df979df138dd3eff2900
-          mkdir -p "$RUNNER_TEMP/av-evidence" "$RUNNER_TEMP/build"
+          mkdir -p "$RUNNER_TEMP/av-evidence"
       - name: Download exact qualified composition source result
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
