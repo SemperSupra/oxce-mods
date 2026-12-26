@@ -1,0 +1,9 @@
+# Tactical mix comparison — 2026-12-27
+
+Independent CPU-only numerical challenge of the original project audio, no game/engine modifications. Parent candidate pin ab228f91f1e84e4f7815fe0e9399b9042de55f0c. No adoption implied.
+
+## Reproduce
+
+Place the earlier composition artifact ZIP (SHA256 76b6126fe4b4fef5dfe829f865bc26ea8f47f5f2b9f118ae8b7c5ef19c58be1d) as `rdte/root-audio-resume/compose-source.zip`; place the integrated exact-package artifact from run 52005084385, artifact 17934152828 (SHA256 6240cfe8d71d1c6ab9d1d72ceb19c0c3b6707dc5dc86f642f4b9e9638c87badf) as `rdte/root-audio-resume/final-mix.zip`. Inputs are pinned by both outer and inner ZIP hashes before measurement. Do not commit the downloaded ZIPs. Python 3, numpy, scipy; run `OPENBLAS_NUM_THREADS=1 python rdte/audio-mix-20261227/mix-comparison.py`. Output `mix-comparison.json`: 108 cases, local SHA256 4982c91c10883eac64bdb45714fff1803b53f09c1343040fcbfac7fe75d1d180 (floating point implementation may vary). Summary is retained separately. Script SHA b3deef228b88ef4895797817e31a42e96e3fa0819fde68eb6ce065e1ad9f3a71.
+
+The same six phase pairs and nine (sound,music) settings per score; three exact stems (survey 40, relay 41, tactical WAV), same catalog byte payloads, engine slider formula and ambient .65. Candidate vs incumbent: zero saturation cases for both; default 80/80 event RMS relative to other stems -15.6..-13.2 dB -> -6.5..+1.3 dB; blind waveform onset 6/6 both; extreme 40/128 onset 1/6 -> 3/6 and -34.8..-32.3 -> -24.9..-11.6 dB, remains unresolved. Source peak sum bound 12314 -> 9065 PCM counts; score RMS 2182 -> 622.8 counts. No SDL positional mixing, effects filtering, other concurrent channels, resampling, or human listening; it is not native qualification. Retain native 4-arm evidence as a distinct gate. Do not silently override player volume. Candidate and both foundry adoption remain separate. 
