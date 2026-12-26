@@ -5,6 +5,8 @@ package main
 // Keep stock WAV paths, mono PCM16 and 22050 Hz. Per-note attack/release
 // and a bounded master fade avoid discontinuities at note/loop boundaries.
 // Source and native signal qualification are distinct from listening approval.
+// Revision: roles have distinct original orchestration, not a common oscillator
+// bank driven by different notes. Each voice remains bounded and band limited.
 import (
 	"encoding/binary"
 	"math"
@@ -73,9 +75,9 @@ var scoreDevelopment = map[string][2]scorePhrase{
 		 [8][4]int{{64,71,67,64},{74,67,70,67},{65,69,65,62},{70,64,67,70},{69,76,72,69},{74,71,67,71},{69,62,65,69},{67,71,64,0}}},
 	},
 	"gmtactic1": {
-		{[8]int{38,35,39,42,38,39,35,38},
-		 [8][3]int{{50,53,56},{47,50,54},{51,54,58},{54,57,60},{50,53,57},{51,54,58},{47,50,54},{50,53,56}},
-		 [8][4]int{{0,62,0,0},{66,0,0,59},{0,63,0,70},{66,0,0,0},{0,65,0,69},{0,0,63,0},{59,0,66,0},{62,0,0,68}}},
+		{[8]int{39,42,37,35,41,38,43,38},
+		 [8][3]int{{51,58,66},{54,61,64},{49,57,62},{47,54,62},{53,60,65},{50,56,63},{55,62,65},{50,57,63}},
+		 [8][4]int{{0,66,0,0},{61,0,0,64},{0,57,0,62},{66,0,0,0},{0,65,0,68},{0,0,63,0},{62,0,67,0},{62,0,0,68}}},
 		{[8]int{38,39,42,35,39,38,35,38},
 		 [8][3]int{{50,53,57},{51,54,58},{54,57,60},{47,50,54},{51,54,58},{50,53,56},{47,50,54},{50,53,57}},
 		 [8][4]int{{62,0,0,65},{0,70,0,0},{72,0,66,0},{0,59,0,0},{63,0,0,70},{0,68,0,0},{66,0,59,0},{62,0,0,0}}},
@@ -139,6 +141,54 @@ func scoreHit(mix []float64, start, length, kind int, gain float64) {
 	}
 }
 
+// Original role-specific synthesis. Each partial is part of the musical
+// instrument, with no inaudible side channel or identification watermark.
+// Survey is a glassy ensemble, interception a bright modulated analogue
+// brass, field a hollow low-density struck/resonant instrument, resolution
+// a warm slow reed/organ. Attack/release remains outside the oscillator.
+func scoreVoice(role string, kind int, phase, u float64) float64 {
+	// Brighter attacks and darker decays sound like voiced instruments,
+	// rather than the same sine wave for every sustained or struck note.
+	brightness:=math.Exp(-3.2*u)
+	if kind==0 { brightness=.60+.40*math.Sin(math.Pi*u) }
+	switch role {
+	case "gmgeo1":
+		// Fifth, octave and gently beating upper partials: open glass choir.
+		q:=phase+.26*math.Sin(phase*.013)*(.65+.35*brightness)
+		return .34*math.Sin(q)+.20*math.Sin(q*1.5)+.22*math.Sin(q*2.003)+.14*brightness*math.Sin(q*3.007)+.10*math.Sin(q*.996)
+	case "gminter":
+		// Controlled FM and brassy fourth harmonic for kinetic clarity.
+		q:=phase+1.15*brightness*math.Sin(phase*1.5)+.22*math.Sin(phase*.019)
+		return .40*math.Sin(q)+.22*math.Sin(q*2)+.18*brightness*math.Sin(3*phase)+.12*math.Sin(4*phase)+.08*math.Sin(phase*.5)
+	case "gmtactic1":
+		// Hollow struck-metal resonance and low octave give the sparse bed
+		// its own color, without extra percussion that competes with cues.
+		q:=phase+.72*math.Sin(phase*1.41421356237)*(.68+.32*brightness)
+		return .34*math.Sin(q)+.26*math.Sin(phase*.5)+.18*math.Sin(phase*2.718281828)+.13*brightness*math.Sin(phase*3.41421356237)+.09*math.Sin(phase*1.997)
+	case "gmenbase":
+		// Lower reed and octave drawbars, with a slow expressive swell.
+		q:=phase+.18*math.Sin(phase*.007)
+		return .19*math.Sin(q)+.28*math.Sin(q*.5)+.28*math.Sin(q*2)+.16*math.Sin(q*3)+.09*brightness*math.Sin(q*4)
+	default:
+		panic("missing score voice: "+role)
+	}
+}
+
+// Deliberate instrument-register choices. The pads retain the authored
+// harmony, but distribute notes differently than the old close voicing.
+func scoreVoicing(role string, section, bar, voice, pitch int) int {
+	switch role {
+	case "gmgeo1":
+		if voice==2 { return pitch+12 }
+	case "gmtactic1":
+		if section==1 && voice==1 { return pitch-12 }
+		if voice==2 && (section==1 || bar%2==0) { return pitch+12 }
+	case "gmenbase":
+		if voice==0 || voice==1 && bar%2==0 { return pitch-12 }
+	}
+	return pitch
+}
+
 func renderScore(p scoreProfile) []byte {
 	n := p.seconds*scoreRate
 	mix := make([]float64, n)
@@ -155,18 +205,14 @@ func renderScore(p scoreProfile) []byte {
 		if kind == 0 { attack,release = float64(length)*.25,float64(length)*.3 }
 		if kind == 2 { attack,release = float64(length)*.04,float64(length)*.48 }
 		if kind == 3 { attack,release = float64(length)*.04,float64(length)*.55 }
+		if p.name=="gmenbase" && (kind==0 || kind==1) { attack,release=float64(length)*.32,float64(length)*.38 }
+		if p.name=="gmtactic1" && kind==0 { attack,release=float64(length)*.19,float64(length)*.37 }
+		if p.name=="gminter" && kind==1 { attack,release=float64(length)*.055,float64(length)*.32 }
+		if p.name=="gmgeo1" && kind==1 { attack,release=float64(length)*.17,float64(length)*.28 }
 		phase := 0.0
 		for i:=0;i<length && start+i<n;i++ {
 			env:=math.Min(1,math.Min(float64(i)/attack,float64(length-1-i)/release))
-			var v float64
-			switch kind {
-			case 0: v=.70*math.Sin(phase)+.18*math.Sin(2*phase)+.06*math.Sin(3*phase)+.06*math.Sin(.998*phase)
-			case 1: v=.73*math.Sin(phase)+.19*math.Sin(2*phase)+.08*math.Sin(3*phase)
-			case 3: // mellow attack with a closing harmonic envelope
-				brightness:=math.Exp(-4*float64(i)/float64(length))
-				v=.8*math.Sin(phase)+brightness*(.16*math.Sin(2*phase)+.04*math.Sin(3*phase))
-			default: v=.9*math.Sin(phase)+.1*math.Sin(3*phase)
-			}
+			v:=scoreVoice(p.name,kind,phase,float64(i)/float64(length-1))
 			mix[start+i]+=gain*env*v
 			phase+=step
 		}
@@ -191,7 +237,10 @@ func renderScore(p scoreProfile) []byte {
 		case 2:
 			groove.stabs &= 0xaaaa; groove.drums*=.86; groove.echo*=.8
 		}
-		for _, pitch:=range phrase.chords[idx] { note(start,bar,pitch,.036*p.pad,0) }
+		for voice, pitch:=range phrase.chords[idx] { note(start,bar,scoreVoicing(p.name,section,idx,voice,pitch),.036*p.pad,0) }
+		// A quiet long-resonance field instrument occupies the low-mid
+		// register; the development changes voicing, not drum density.
+		if p.name=="gmtactic1" && section==1 { note(start,bar,root+19,.014,0) }
 		for subdivision:=0;subdivision<16;subdivision++ {
 			t0:=start+subdivision*bar/16
 			t1:=start+(subdivision+1)*bar/16
@@ -222,6 +271,7 @@ func renderScore(p scoreProfile) []byte {
 			t1:=start+(beat+1)*bar/4
 			beatLen:=t1-t0
 			pitch:=phrase.melody[idx][beat]
+			if p.name=="gmenbase" && pitch!=0 && beat!=3 { pitch-=12 }
 			note(t0,beatLen*3/4,pitch,.085*p.lead,1)
 			// A quiet, gated echo gives the motif space without leaking
 			// across the phrase or obscuring the next primary note.
