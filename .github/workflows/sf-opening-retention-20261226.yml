@@ -1,4 +1,4 @@
-name: Signal Frontier native tactical from genuine observed transport save
+name: Signal Frontier native withdrawal debrief and cold result from genuine tactical save
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -90,13 +90,13 @@ jobs:
           run-id: 50930240185
           name: stock-oxce-668880bb-runtime
           path: ${{ runner.temp }}
-      - name: Download genuine native in-transit and landing evidence
+      - name: Download genuine native tactical and withdrawal evidence
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
-          run-id: 51947064780
-          name: opening-transport-cold-duration
+          run-id: 51980664163
+          name: opening-tactical-duration
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         run: |
@@ -116,12 +116,12 @@ jobs:
           set -euxo pipefail
           export PYTHONPATH=experiments/stock-starters:experiments/stock-campaign
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-campaign -p 'test_*.py'
-          timeout -k 10s 600s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/opening_tactical_20261226.py
+          timeout -k 10s 600s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/opening_withdrawal_20261226.py
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: opening-tactical-${{ matrix.cell }}
+          name: opening-withdrawal-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png
