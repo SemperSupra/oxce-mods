@@ -1,0 +1,125 @@
+name: Signal Frontier refined score integrated native mix
+on:
+  push:
+    branches: [rdte/sf-stock-mix-refined-20261226]
+    paths: ['.github/workflows/sf-stock-mix-refined.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Fetch exact public composition and native harness
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git e0ab92a382d794a1e43aaa4d80d5439714199e33
+          test "$(git diff --name-only e0ab92a382d794a1e43aaa4d80d5439714199e33 -- signal-frontier | sort)" = "$(printf '%s\n' signal-frontier/cmd/sf-media/original_score.go signal-frontier/cmd/sf-media/score_groove_test.go)"
+          test "$(git hash-object signal-frontier/cmd/sf-media/original_score.go)" = 6537e3e0bbfb7770914d3d0dbdfc5bb1368321a2
+          test "$(git hash-object signal-frontier/cmd/sf-media/score_groove_test.go)" = 50f09fe2b914e125f920df2fc09e24cd791fb359
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 92aaeb6ec14863a01df7df979df138dd3eff2900
+          git worktree add --detach "$RUNNER_TEMP/harness" 92aaeb6ec14863a01df7df979df138dd3eff2900
+          mkdir -p "$RUNNER_TEMP/av-evidence" "$RUNNER_TEMP/build"
+      - name: Download exact qualified composition source result
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51982673975
+          name: isolated-audio-composition-source-1
+          path: ${{ runner.temp }}/composition
+      - name: Verify published composition package pin
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo '541bd9e83c6cf22c3b5f2f8d3893b7e623643fe47ce35cecca3e0c864135620b  composition/build/signal-frontier-source.zip' | sha256sum -c
+          
+          cp composition/av-evidence/composition-result.json av-evidence/
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"av-evidence/composition-result.json"
+          v=json.loads(p.read_bytes())
+          assert v["status"]=="PASS_COMPOSITION_SOURCE_ONLY_NATIVE_HOLD" and v["battleSamplesAfter"]==42 and v["preservedPayloads"]==40
+          PY
+      - name: Build exact composed refined source and prove four WAV-only archive change
+        run: |
+          set -euxo pipefail
+          cd signal-frontier
+          GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS='' go test -v ./cmd/sf-media | tee "$RUNNER_TEMP/av-evidence/go-tests.txt"
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build"
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          cp "$RUNNER_TEMP/build/pipeline-receipt.json" "$RUNNER_TEMP/av-evidence/"
+          python3 - <<'PY'
+          import hashlib,json,os,struct
+          from pathlib import Path
+          from zipfile import ZipFile
+          R=Path(os.environ["RUNNER_TEMP"]);E=R/"av-evidence"
+          old=R/"composition/build/signal-frontier-source.zip";new=R/"build/signal-frontier-source.zip"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          expected={"gmenbase":"89283028b3944fa3f1ab0abe81d9b2905b455a25801c0884e717d2cf987198b7","gmgeo1":"f1fc6c13ab73c60981d00628ce9fea5257e16f2566d5d8bd3ec1c5a094d17c30","gminter":"62434179e0e31c44fed048d35d1429bc4b6a7b2b0a0052f525a4b68e04abcf69","gmtactic1":"fb5827dd55fcff03387951fabfc3f93aefd862a05cd1fc748e27bc144dd4f13c"}
+          expected={"data/SF_ORIGINAL/SOUND/"+k+".wav":v for k,v in expected.items()}
+          with ZipFile(old) as a,ZipFile(new) as b:
+              assert sha(old.read_bytes())=="541bd9e83c6cf22c3b5f2f8d3893b7e623643fe47ce35cecca3e0c864135620b"
+              assert len(a.namelist())==135 and a.namelist()==b.namelist()
+              diff=[n for n in a.namelist() if a.read(n)!=b.read(n)]
+              assert set(diff)==set(expected),diff
+              for n,d in expected.items():assert sha(b.read(n))==d,n
+              cat="data/SF_ORIGINAL/SOUND/SAMPLE2.CAT";raw=b.read(cat)
+              assert raw==a.read(cat) and struct.unpack_from("<I",raw)[0]//8==42
+              for i,h in ((40,"94eb4b60b618a2d531516d9b89024a8e452fa968de20c139038f785a21a5d9b5"),(41,"e9bea588930caaa7c2786f193bf22a3426626d1140e419f9341819cd02749155")):
+                  p,l=struct.unpack_from("<II",raw,8*i)
+                  assert sha(raw[p+1:p+1+l])==h
+              res={"status":"PASS_REFINED_COMPOSITION_SOURCE_NATIVE_PENDING","candidate":sha(new.read_bytes()),"compositionBaseline":sha(old.read_bytes()),"isolatedRefinedArchive":"90c756618b0977eaed2ebc3d143aa71ce06d3a85be70ac25e6ec62464a4ea60e","scoreDonor":"1f4e067343f1831926c0fb27cb86a8c2cf4f0efa","head":os.environ["GITHUB_SHA"],"members":135,"changes":[{"path":n,"old":sha(a.read(n)),"new":sha(b.read(n))} for n in diff],"unchangedCAT":sha(raw),"native":"PENDING","adoption":"HOLD"}
+              (E/"refined-composition-result.json").write_text(json.dumps(res,indent=2));print(json.dumps(res,indent=2))
+          PY
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Four actual stock gameplay mix arms with native seed and volume controls
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          cp experiments/stock-campaign/native_mix.py "$RUNNER_TEMP/av-evidence/"
+          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign:$RUNNER_TEMP/harness/experiments/stock-starters" OPENBLAS_NUM_THREADS=1 timeout -k 5s 430s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/av-evidence/native_mix.py"
+      - name: Retain partial and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stock-mix-refined-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/signal-frontier-source.zip
+          retention-days: 7
