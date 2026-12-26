@@ -1,0 +1,250 @@
+{
+  "artifact_sha256": "07a0ea4b45da368ff8aaa9198fd4e58a3c334c3bb239f76803d31bb0b9d2d382",
+  "result": [
+    {
+      "case": "strategic-wrap-active",
+      "peak": 1595,
+      "samples": 2428920,
+      "anchor": {
+        "match": 0.9999972516804206,
+        "lag": 64290,
+        "phase": 42240,
+        "seam_capture_sample": 2074560
+      },
+      "brief": {
+        "windows": [
+          {
+            "offset": 1942260,
+            "length": 4096,
+            "match": 0.9999993892339938,
+            "lag": 1984500,
+            "competitors": {
+              "short_loop": 0.7349752092312055,
+              "previous_long": 0.7364057032445721
+            }
+          },
+          {
+            "offset": 1975335,
+            "length": 4096,
+            "match": 0.9999894936374745,
+            "lag": 2017575,
+            "competitors": {
+              "short_loop": 0.7548465067238039,
+              "previous_long": 0.7548465067238038
+            }
+          },
+          {
+            "offset": 2008410,
+            "length": 4096,
+            "match": 0.999999436637792,
+            "lag": 2050650,
+            "competitors": {
+              "short_loop": 0.7431426122954256,
+              "previous_long": 0.7393446603615355
+            }
+          },
+          {
+            "offset": 2041485,
+            "length": 4096,
+            "match": 0.999990975960026,
+            "lag": 2083725,
+            "competitors": {
+              "short_loop": 0.5575000787974608,
+              "previous_long": 0.6440955817835441
+            }
+          },
+          {
+            "offset": 2065740,
+            "length": 4096,
+            "match": 0.9999952806386402,
+            "lag": 2107980,
+            "competitors": {
+              "short_loop": 0.7955170475350583,
+              "previous_long": 0.7997934318760739
+            }
+          },
+          {
+            "offset": 2083380,
+            "length": 4096,
+            "match": 0.9999889591881179,
+            "lag": 2125620,
+            "competitors": {
+              "short_loop": 0.7047031457728575,
+              "previous_long": 0.7047031457728574
+            }
+          },
+          {
+            "offset": 2107635,
+            "length": 4096,
+            "match": 0.9999850476931509,
+            "lag": 2149875,
+            "competitors": {
+              "short_loop": 0.6155033082793335,
+              "previous_long": 0.6310609690852271
+            }
+          },
+          {
+            "offset": 2140710,
+            "length": 4096,
+            "match": 0.9999993903939409,
+            "lag": 2182950,
+            "competitors": {
+              "short_loop": 0.7480944060587681,
+              "previous_long": 0.8121047729846688
+            }
+          },
+          {
+            "offset": 2173785,
+            "length": 4096,
+            "match": 0.9999918741857418,
+            "lag": 2216025,
+            "competitors": {
+              "short_loop": 0.779624809828871,
+              "previous_long": 0.779624809828871
+            }
+          },
+          {
+            "offset": 2206860,
+            "length": 4096,
+            "match": 0.9999993418505841,
+            "lag": 2249100,
+            "competitors": {
+              "short_loop": 0.6505700592334663,
+              "previous_long": 0.6564362356550278
+            }
+          }
+        ],
+        "min_match": 0.9999850476931509,
+        "margin_n": 10,
+        "lag_drift": 0,
+        "max_phase_error": 0,
+        "pass": true
+      },
+      "one": {
+        "windows": [
+          {
+            "offset": 1964310,
+            "length": 22050,
+            "match": 0.9999975932223161,
+            "lag": 2006550,
+            "competitors": {
+              "short_loop": 0.7666256838994246,
+              "previous_long": 0.7666256838994245
+            }
+          },
+          {
+            "offset": 2008410,
+            "length": 22050,
+            "match": 0.9999981426046731,
+            "lag": 2050650,
+            "competitors": {
+              "short_loop": 0.6354763829505103,
+              "previous_long": 0.6922556022154005
+            }
+          },
+          {
+            "offset": 2041485,
+            "length": 22050,
+            "match": 0.9999974521327126,
+            "lag": 2083725,
+            "competitors": {
+              "short_loop": 0.65989185483312,
+              "previous_long": 0.7321672277109283
+            }
+          },
+          {
+            "offset": 2096610,
+            "length": 22050,
+            "match": 0.9999976013104585,
+            "lag": 2138850,
+            "competitors": {
+              "short_loop": 0.6722366690705606,
+              "previous_long": 0.6722366690705605
+            }
+          },
+          {
+            "offset": 2140710,
+            "length": 22050,
+            "match": 0.9999966638009039,
+            "lag": 2182950,
+            "competitors": {
+              "short_loop": 0.6673896355251591,
+              "previous_long": 0.7463814721104183
+            }
+          },
+          {
+            "offset": 2184810,
+            "length": 22050,
+            "match": 0.999997155103198,
+            "lag": 2227050,
+            "competitors": {
+              "short_loop": 0.5719099180219128,
+              "previous_long": 0.5719099180219127
+            }
+          }
+        ],
+        "min_match": 0.9999966638009039,
+        "margin_n": 6,
+        "lag_drift": 0,
+        "max_phase_error": 0,
+        "pass": true
+      },
+      "five": {
+        "windows": [
+          {
+            "offset": 1942260,
+            "length": 110250,
+            "match": 0.9999979047082717,
+            "lag": 1984500,
+            "competitors": {
+              "short_loop": 0.5603958542207783,
+              "previous_long": 0.6899459809695431
+            }
+          },
+          {
+            "offset": 2096610,
+            "length": 110250,
+            "match": 0.9999974424800556,
+            "lag": 2138850,
+            "competitors": {
+              "short_loop": 0.6048447303502645,
+              "previous_long": 0.6603807866248924
+            }
+          }
+        ],
+        "min_match": 0.9999974424800556,
+        "margin_n": 2,
+        "lag_drift": 0,
+        "max_phase_error": 0,
+        "pass": true
+      },
+      "cross": {
+        "windows": [
+          {
+            "offset": 2030460,
+            "length": 110250,
+            "match": 0.9999974146646923,
+            "lag": 2072700,
+            "competitors": {
+              "short_loop": 0.633480315442432,
+              "previous_long": 0.6738254150744335,
+              "candidate_opening_loop": 0.8617100918852314
+            }
+          }
+        ],
+        "min_match": 0.9999974146646923,
+        "margin_n": 1,
+        "lag_drift": 0,
+        "max_phase_error": 0,
+        "pass": true
+      },
+      "pass": true
+    },
+    {
+      "case": "strategic-wrap-muted",
+      "peak": 0,
+      "samples": 2429048,
+      "pass": true
+    }
+  ]
+}
