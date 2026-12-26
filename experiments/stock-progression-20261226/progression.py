@@ -1,0 +1,242 @@
+"""Local-only preparation: native SF post-victory campaign progression.
+Never writes seed; never launches hosted jobs. Actual native execution NOT_RUN.
+Requires exact admitted stock binary, public game archive, original data roots,
+verified prior tactical/post-victory saves and an owning victory receipt.
+"""
+from __future__ import annotations
+import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess as sp, time
+from pathlib import Path
+from zipfile import ZipFile
+import yaml
+from PIL import Image, ImageOps
+
+SHELL='STR_SF_SURVEY_SHELL'; EVIDENCE='STR_SF_FIELD_EVIDENCE'; RELAY='STR_SF_RELAY_RESEARCH'; PASSIVE='STR_SF_PASSIVE_SURVEY'
+SAMPLE='STR_SF_RELAY_SAMPLE'; BRIEF='STR_SF_FOLLOWUP_BRIEF'; OPENING='STR_SF_RELAY'
+FOLLOWUPS={'STR_SF_RESURVEY_SITE':'STR_SF_RESURVEY_MISSION','STR_SF_SECOND_SIGNAL_SITE':'STR_SF_SECOND_SIGNAL_MISSION'}
+REPORTS={'STR_SF_RESURVEY_RESULT','STR_SF_SECOND_SIGNAL_RESULT'}
+LABELS={SHELL:'REFERENCE SURVEY SHELL', EVIDENCE:'EXAMINE RELAY SAMPLE', RELAY:'SIGNAL INVESTIGATION'}
+ORDER=(SHELL,EVIDENCE,RELAY)
+
+def check(ok,msg):
+    if not ok: raise RuntimeError(msg)
+
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def read_state(raw):
+    docs=list(yaml.safe_load_all(raw));check(len(docs)==2 and all(isinstance(d,dict) for d in docs),'expected two native save documents')
+    head,game=docs
+    check(head.get('version')=='Extended 8.6.5' and head.get('mods')==['signal-frontier ver: 0.1.0'],'wrong stock version/master')
+    check(len(game.get('bases',[]))==1,'one-base P0 required');base=game['bases'][0]
+    check(len(base.get('crafts',[]))==1,'one-craft P0 required');craft=base['crafts'][0]
+    stamp=head['time'];when=dt.datetime(*(stamp[x] for x in ('year','month','day','hour','minute','second')))
+    battle=game.get('battleGame');sites=game.get('missionSites',[])
+    return {'sha':sha(raw),'time':when.isoformat(),'base':base.get('name'),'funds':game.get('funds',[]),
+            'soldiers':len(base.get('soldiers',[])),'scientists':base.get('scientists',0),
+            'craft':{k:craft.get(k) for k in ('id','status','fuel','dest')},
+            'sample':base.get('items',{}).get(SAMPLE,0),'shells':base.get('items',{}).get(SHELL,0),
+            'discovered':sorted(game.get('discovered',[])),
+            'projects':{p['project']:{k:p[k] for k in ('assigned','spent','cost')} for p in base.get('research',[])},
+            'generatedEvents':game.get('generatedEvents') or {},
+            'missionStats':[{k:m.get(k) for k in ('id','type','success','score','markerId')} for m in (game.get('missionStatistics') or [])],
+            'battle':None if not battle else battle.get('missionType'),
+            'sites':[{k:s.get(k) for k in ('id','type','deployment','detected','secondsRemaining')} for s in sites]}
+
+def count_event(state): return state['generatedEvents'].get(BRIEF,0)
+def validate_seed(before,seed):
+    check(before['battle']==OPENING,'pre-victory evidence must be opening tactical save')
+    check(seed['battle'] is None,'post-victory seed still tactical')
+    check(seed['base']==before['base'] and seed['craft']['id']==before['craft']['id'],'base/craft changed')
+    check(seed['time']>=before['time'] and seed['soldiers']>0,'non-continuous or lost campaign')
+    check(seed['sample']>before['sample'] and seed['sample']>0,'no recovered sample delta')
+    old=before['missionStats'];new=seed['missionStats']
+    check(len(new)==len(old)+1 and new[:-1]==old,'no single new native mission statistics record')
+    last=new[-1];check(last['type']==OPENING and last['success'] is True and type(last['markerId']) is int and last['markerId']>0 and type(last['score']) is int,'not a decisive native opening victory record')
+    check(seed['shells']>0,'no reference shell')
+    check(seed['scientists']>=4 and not seed['projects'],'need four unassigned scientists/no pre-existing projects')
+    check(not (set(seed['discovered']) & {SHELL,EVIDENCE,RELAY,PASSIVE,*REPORTS}),'already progressed/passive contamination')
+    check(count_event(seed)==0 and not any(s['deployment'] in FOLLOWUPS or s['deployment']==OPENING for s in seed['sites']),'opening/followup not cleanly resolved')
+
+def assert_route(state,prior):
+    check(state['base']==prior['base'] and state['craft']['id']==prior['craft']['id'],'base/craft identity changed')
+    check(state['battle'] is None and state['soldiers']>0,'campaign lost/tactical')
+    check(not (set(state['discovered'])&{PASSIVE,*REPORTS}),'wrong research route or unearned sortie report')
+    check(set(prior['discovered'])<=set(state['discovered']),'lost prior discovery')
+    check(state['time']>=prior['time'],'campaign time went backwards')
+    check(state['missionStats']==prior['missionStats'],'unexpected additional mission or lost victory record')
+
+def assert_project(state,topic,prior):
+    assert_route(state,prior);check(topic not in state['discovered'],'project unexpectedly pre-completed')
+    check(set(state['projects'])=={topic} and state['projects'][topic]['assigned']==4,'exact requested project with four scientists not found')
+    check(state['projects'][topic]['cost']>0,'nonpositive research cost')
+    if topic==EVIDENCE:check(prior['sample']>0,'field evidence lacks preceding actual recovered sample')
+
+def assert_complete(state,topic,prior):
+    assert_route(state,prior);check(topic in state['discovered'] and topic not in state['projects'],'research not genuinely completed')
+    check(state['scientists']>=4,'scientists not released at completion')
+
+def followup_signature(state):
+    return sorted((s['id'],s['type'],s['deployment']) for s in state['sites'] if s['deployment'] in FOLLOWUPS)
+def followups_ready(state):
+    sites=[s for s in state['sites'] if s['deployment'] in FOLLOWUPS]
+    return (len(sites)==2 and {s['deployment']:s['type'] for s in sites}==FOLLOWUPS
+            and all(s['detected'] is True and type(s['secondsRemaining']) is int and s['secondsRemaining']>0 for s in sites))
+def assert_final(state,seed):
+    assert_route(state,seed);check(set(ORDER)<=set(state['discovered']),'incomplete sample route')
+    check(count_event(state)==1,'followup brief event not generated exactly once');check(followups_ready(state),'two exact detected positive-duration followups absent')
+
+def normalize(text): return ' '.join(re.findall(r'[A-Z0-9]+',text.upper()))
+class Driver:
+    def __init__(self,args,label,seed):
+        self.args=args; self.profile=args.out/label; self.profile.mkdir(); self.evidence=self.profile/'evidence';self.evidence.mkdir()
+        with ZipFile(args.game) as z:
+            # Archive already hash-admitted; still reject unsafe extraction.
+            for n in z.namelist(): check(not n.startswith('/') and '..' not in Path(n).parts,'unsafe ZIP member')
+            z.extractall(self.profile)
+        for folder in ('common','standard'): shutil.copytree(args.engine_data/folder,self.profile/'data'/folder)
+        (self.profile/'config').mkdir();(self.profile/'config/options.cfg').write_text('options:\n  fullscreen: false\n  playIntro: false\n  autosave: false\n  language: en-US\n  musicVolume: 0\n  soundVolume: 0\n  customInitialBase: false\nmods:\n  - id: signal-frontier\n    active: true\n')
+        self.saves=self.profile/'user/signal-frontier';self.saves.mkdir(exist_ok=True)
+        self.seed=self.saves/'native-input.sav';self.seed.write_bytes(seed);self.seed_bytes=seed
+        self.quick=self.saves/'_quick_.asav';self.log=self.profile/'user/openxcom.log';check(not self.quick.exists() and not self.log.exists(),'profile not clean')
+        self.console=(self.evidence/'console.txt').open('w');self.proc=sp.Popen([str(args.engine),'-data',str(self.profile/'data'),'-user',str(self.profile/'user'),'-config',str(self.profile/'config'),'-load',self.seed.name],cwd=self.profile,env=dict(os.environ,SDL_AUDIODRIVER='dummy'),stdout=self.console,stderr=sp.STDOUT)
+        self.counter=0;self.brief_seen=False
+    def health(self):
+        check(self.proc.poll() is None,'stock process exited'); log=self.log.read_text(errors='replace') if self.log.exists() else ''
+        check(not any(b in log for b in ('[FATAL]','[ERROR]')),'stock startup/runtime error')
+        # The exact P0 candidate intentionally supplies an empty, no-op intro.
+        # Keep the known warning only; reject other empty cutscenes.
+        for line in log.splitlines():
+            if 'cutscene definition empty' in line:
+                check('[WARN]' in line and line.rstrip().endswith('cutscene definition empty: intro'),'unexpected cutscene warning')
+        return log
+    def wait(self,condition,seconds):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:
+            self.health()
+            if condition():return True
+            time.sleep(.15)
+        return False
+    def start(self):
+        check(self.wait(lambda:'OpenXcom started successfully!' in self.health(),24),'startup missing');check(self.wait(lambda:'Loading saved game passed as parameter' in self.health(),14),'native load request missing');time.sleep(2)
+        self.key('1');return self.safe_snap('cold-input')
+    def key(self,*keys):sp.run(['xdotool','key',*keys],check=True);time.sleep(.35)
+    def click(self,x,y):
+        check(0<=x<320 and 0<=y<200,'logical click outside viewport');sp.run(['xdotool','mousemove',str(2*x+1),str(2*y+1),'sleep','.12','mousedown','1','sleep','.1','mouseup','1'],check=True);time.sleep(.45)
+    def frame(self,label):
+        self.counter+=1;p=self.evidence/f'{self.counter:04}-{label}.png';sp.run(['scrot','-o',str(p)],check=True)
+        with Image.open(p) as im:check(im.size==(640,400),'wrong viewport')
+        self.health();return p
+    def ocr(self,frame,rect=None,psm=6):
+        with Image.open(frame) as source:
+            im=source.convert('L');im=im.crop(tuple(v*2 for v in rect)) if rect else im
+            im=ImageOps.autocontrast(im).resize((im.width*3,im.height*3),Image.Resampling.NEAREST)
+            outputs=[]
+            for variant in (im,ImageOps.invert(im)):
+                p=sp.run(['tesseract','stdin','stdout','--psm',str(psm)],input=png_bytes(variant),capture_output=True,check=True)
+                outputs.append(normalize(p.stdout.decode(errors='replace')))
+        return outputs
+    def require(self,label,rect=None,psm=6):
+        frame=self.frame('guard'); texts=self.ocr(frame,rect,psm)
+        check(any(normalize(label) in t for t in texts),f'UI oracle did not see {label!r} in {frame.name}: {texts}');return frame
+    def snap(self,label,optional=False):
+        check(not self.quick.exists(),'stale native save');self.key('F5')
+        if not self.wait(lambda:self.quick.exists() and self.quick.stat().st_size>0,3):
+            if optional:return None
+            raise RuntimeError('missing native F5: '+label)
+        time.sleep(.5);raw=self.quick.read_bytes();self.quick.unlink();p=self.evidence/(label+'.sav');check(not p.exists(),'duplicate receipt name');p.write_bytes(raw)
+        check(self.seed.read_bytes()==self.seed_bytes,'input slot mutated');state=read_state(raw);print('NATIVE_STATE',label,json.dumps(state,sort_keys=True));return state,raw
+    def dismiss_known(self):
+        frame=self.frame('modal');texts=self.ocr(frame)
+        modals=(
+            ('THE PATTERN','OK',(48,158,156,176),(102,167)),
+            ('THE SILENT RELAY','OK',(48,158,156,176),(102,167)),
+            ('RESEARCH COMPLETED','OK',(64,146,144,162),(104,154)),
+            ('WE CAN NOW RESEARCH','OK',(80,149,240,163),(160,156)),
+            ('ITEMS ARRIVING','OK',(16,166,158,182),(87,174)),
+            ('FIRST RELAY READY FOR RESURVEY','CANCEL',(28,170,228,186),(128,178)),
+            ('SECOND SIGNAL DETECTED','CANCEL',(28,170,228,186),(128,178)),
+            ('CURRENT RESEARCH','OK',(164,176,312,192),(238,184)),
+            ('NEW RESEARCH PROJECTS','OK',(164,146,267,162),(215,154)),
+        )
+        for title,button,rect,pos in modals:
+            if any(title in t for t in texts):
+                check(any(button==t for t in self.ocr(frame,rect,7)),f'modal button {button!r} not confirmed: {frame.name}')
+                if title=='THE PATTERN':self.brief_seen=True
+                self.click(*pos);return
+        raise RuntimeError(f'unknown popup, preserving screen and refusing click: {frame.name} {texts}')
+    def safe_snap(self,label):
+        for i in range(5):
+            got=self.snap(f'{label}-{i}',optional=True)
+            if got:return got
+            self.dismiss_known();self.key('1')
+        raise RuntimeError('no geoscape F5 after bounded known-popup dismissals')
+    def project(self,topic,prior):
+        label=LABELS[topic]
+        # Stock exact-source controls; label guard before each consequential click.
+        self.require('BASES',(255,8,320,25),7);self.click(284,17)
+        self.require('RESEARCH',(190,119,319,136),7);self.click(251,129)
+        self.require('CURRENT RESEARCH');self.require('NEW PROJECT',(8,176,156,192),7);self.click(80,184)
+        self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7)
+        # Read each candidate visible row individually: no fuzzy or first-row action.
+        frame=self.frame('research-offers');matches=[]
+        for y in range(54,142,8):
+            texts=self.ocr(frame,(53,y,251,y+8),7)
+            if any(label==t or t.startswith(label+' ') for t in texts):matches.append(y+4)
+        check(len(matches)==1,f'expected exactly one matching offer {label!r}; detected {matches}')
+        self.click(153,matches[0]);self.require(label,(61,40,271,57),7);self.require('START PROJECT',(169,145,259,161),7)
+        for _ in range(4):self.click(201,107)
+        self.click(215,153)
+        # New-list then research then base. Require actual observed screen each time.
+        self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7);self.click(215,154)
+        self.require('CURRENT RESEARCH');self.click(238,184)
+        self.require('GEOSCAPE',(192,188,320,200),7);self.click(251,194)
+        state,_=self.safe_snap('staffed-'+topic);assert_project(state,topic,prior);return state
+    def advance(self,prior,topic=None):
+        # Research needs daily ticks. One explicitly bounded pulse at 1-day
+        # mode; site detection after RELAY uses 30-minute mode to avoid expiry.
+        for i in range(1,33 if topic else 65):
+            speed='6' if topic else '4';sp.run(['xdotool','key',speed,'sleep','.14','key','1'],check=True);time.sleep(.35)
+            state,raw=self.safe_snap((topic or 'followup')+'-advance-'+str(i));assert_route(state,prior)
+            elapsed=(dt.datetime.fromisoformat(state['time'])-dt.datetime.fromisoformat(prior['time'])).total_seconds()
+            check(0<=elapsed<= (3*86400 if topic else 6*3600),'observer gap too large; stop')
+            if topic and topic in state['discovered']:
+                assert_complete(state,topic,prior);return state,raw
+            prior=state
+            if not topic and followups_ready(state):return state,raw
+        raise RuntimeError('bounded time advance exhausted')
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            try:self.proc.wait(timeout=3)
+            except sp.TimeoutExpired:self.proc.kill();self.proc.wait()
+        if self.log.exists():shutil.copyfile(self.log,self.evidence/'openxcom.log')
+        self.console.close()
+
+def png_bytes(im):
+    import io
+    b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
+
+def main():
+    p=argparse.ArgumentParser();
+    for key in ('engine','engine-data','game','seed','pre-battle','victory-receipt','out'):p.add_argument('--'+key,type=Path,required=True)
+    for key in ('engine-sha','game-sha','seed-sha','pre-battle-sha'):p.add_argument('--'+key,required=True)
+    a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
+    seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
+    check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
+    # Receipt is an external owning-run evidence binding, not a way to create a fictional seed.
+    rec=json.loads(a.victory_receipt.read_text());check(rec.get('status')=='NATIVE_VICTORY' and rec.get('post_victory_sha256')==a.seed_sha and rec.get('pre_battle_sha256')==a.pre_battle_sha and rec.get('deployment')==OPENING and rec.get('run_url'),'owning native victory receipt missing or unbound')
+    before,initial=read_state(pre),read_state(seed);validate_seed(before,initial);a.out.mkdir()
+    first=Driver(a,'progression',seed)
+    try:
+        state,_=first.start();assert_route(state,initial);check(state['sample']==initial['sample'] and state['discovered']==initial['discovered'],'cold start sample/discovery changed')
+        for topic in ORDER:
+            prior=state;staffed=first.project(topic,prior);state,raw=first.advance(staffed,topic);assert_complete(state,topic,prior)
+        if not followups_ready(state):state,raw=first.advance(state)
+        assert_final(state,initial);check(first.brief_seen,'followup brief modal not visually observed');final_raw=raw
+    finally:first.close()
+    second=Driver(a,'cold-reopen',final_raw)
+    try:
+        recalled,_=second.start();assert_final(recalled,initial);assert_route(recalled,state)
+        check(followup_signature(recalled)==followup_signature(state),'cold reload changed followup identities')
+        check(recalled['sample']==state['sample'] and recalled['soldiers']==state['soldiers'] and recalled['discovered']==state['discovered'],'cold reload changed progression fields')
+        print('PASS_NATIVE_RECOVERED_SAMPLE_RESEARCH_FOLLOWUPS_COLD_RELOAD',json.dumps(recalled,sort_keys=True))
+    finally:second.close()
+if __name__=='__main__':main()

@@ -1,0 +1,188 @@
+name: Signal Frontier native recovered-sample progression
+on:
+  push:
+    branches: [rdte/sf-progression-20261226]
+    paths: ['.github/workflows/sf-progression-20261226.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    name: ${{ matrix.cell }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [duration]
+    env:
+      CELL: ${{ matrix.cell }}
+      VICTORY_RUN_ID: 51984451756
+      VICTORY_ARTIFACT: opening-victory-result-ack-duration
+      VICTORY_ARTIFACT_ID: 17926146769
+      VICTORY_ARTIFACT_SHA: 207444658ea4e10764a63ff905729875157edefa1df109a78af589db3e73f251
+      SEED_SHA: 0d674e3762fafe20e93b3dc4ff0612366fd9a4888f655ee0df971066893ab1c7
+      PRE_RUN_ID: 51983916025
+      PRE_ARTIFACT: opening-victory-turn4-duration
+      PRE_ARTIFACT_ID: 17925744418
+      PRE_ARTIFACT_SHA: eadfbe6dac9b816f3775c870c184f5ec4c4836061064401290abcb0bf3882a6a
+      PRE_SHA: 094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677
+    steps:
+      - name: Fetch public experiment and exact Studio game
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/studio"
+          git -C "$RUNNER_TEMP/studio" init -q
+          git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git 56fdd28853d2545d720d7626e801cff7e5d1a10c
+          git -C "$RUNNER_TEMP/studio" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = 56fdd28853d2545d720d7626e801cff7e5d1a10c
+      - name: Build exact deployed game and isolated intro plus duration candidate
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/campaign-opening-evidence"
+          cd "$RUNNER_TEMP/studio/signal-frontier"
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build"
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "2aed5336302046e9fd09ee32f52fe9abd9847c3193c466943dbf6143a913d6af  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
+          if test "$CELL" = duration; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path("user/mods/signal-frontier/Ruleset/35-tactical.rul")
+          s=p.read_bytes()
+          old=b"  - &sfRelay\n    type: STR_SF_RELAY\n    terrains: [SF_RELAY]\n"
+          assert s.count(old)==1 and b"duration:" not in s.split(b"  - &sfRelay\n",1)[1].split(b"  - type:",1)[0]
+          p.write_bytes(s.replace(old,old+b"    duration: [72, 72]\n",1))
+          q=Path("user/mods/signal-frontier/Ruleset/11-display.rul")
+          core=q.read_bytes()
+          intro=b"\n  # Original standalone master intentionally starts directly at the menu.\n  - type: intro\n"
+          assert core.count(b"\ncutscenes:\n")==1 and b"  - type: intro\n" not in core
+          q.write_bytes(core+intro)
+          PY
+            git diff > "$RUNNER_TEMP/campaign-opening-evidence/source-delta.patch"
+            test "$(git diff --name-only | wc -l)" = 2
+            if ! python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"; then
+              find "$RUNNER_TEMP/build-duration" -name master-audit.stdout -exec cat {} \; -exec cp {} "$RUNNER_TEMP/campaign-opening-evidence/master-audit.stdout" \;
+              cp "$RUNNER_TEMP/build-duration/pipeline-receipt.json" "$RUNNER_TEMP/campaign-opening-evidence/" || true
+              exit 1
+            fi
+            find "$RUNNER_TEMP/build-duration" -name master-audit.stdout -exec cat {} \; -exec cp {} "$RUNNER_TEMP/campaign-opening-evidence/master-audit.stdout" \;
+            cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
+            python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from zipfile import ZipFile
+          r=Path(os.environ["RUNNER_TEMP"])
+          a=r/"build/signal-frontier-source.zip"; b=r/"build-duration/signal-frontier-source.zip"
+          with ZipFile(a) as old,ZipFile(b) as new:
+              assert old.namelist()==new.namelist()
+              changed=[p for p in old.namelist() if old.read(p)!=new.read(p)]
+              assert sorted(changed)==["user/mods/signal-frontier/Ruleset/11-display.rul","user/mods/signal-frontier/Ruleset/35-tactical.rul"],changed
+              q="user/mods/signal-frontier/Ruleset/11-display.rul"
+              intro=b"\n  # Original standalone master intentionally starts directly at the menu.\n  - type: intro\n"
+              assert old.read(q)+intro==new.read(q)
+              p="user/mods/signal-frontier/Ruleset/35-tactical.rul"
+              before=old.read(p); after=new.read(p)
+              needle=b"    type: STR_SF_RELAY\n    terrains: [SF_RELAY]\n"
+              assert before.count(needle)==1 and before.replace(needle,needle+b"    duration: [72, 72]\n",1)==after
+          receipt={"source":"56fdd28853d2545d720d7626e801cff7e5d1a10c","baseline":hashlib.sha256(a.read_bytes()).hexdigest(),"duration":hashlib.sha256(b.read_bytes()).hexdigest(),"changed":changed}
+          print(json.dumps(receipt)); (r/"campaign-opening-evidence/archive-delta.json").write_text(json.dumps(receipt,indent=2))
+          PY
+          fi
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Confirm supplied actual public artifact identifiers (refuse placeholders)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          python3 - <<'PYVERIFY'
+          import os,re
+          for k in ('VICTORY_RUN_ID','VICTORY_ARTIFACT_ID','PRE_RUN_ID','PRE_ARTIFACT_ID'):
+              if not re.fullmatch(r'[0-9]+',os.environ[k]): raise RuntimeError(k+' not set to verified public handle')
+          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA'):
+              if not re.fullmatch(r'[0-9a-f]{64}',os.environ[k]): raise RuntimeError(k+' not set to verified sha256')
+          PYVERIFY
+          for stamp in VICTORY PRE; do
+            id_var="${stamp}_ARTIFACT_ID"; sha_var="${stamp}_ARTIFACT_SHA"; run_var="${stamp}_RUN_ID"; name_var="${stamp}_ARTIFACT"
+            gh api "repos/SemperSupra/oxce-mods/actions/artifacts/${!id_var}" > "$RUNNER_TEMP/$stamp-artifact.json"
+            jq -e --arg sha "sha256:${!sha_var}" --arg id "${!run_var}" --arg name "${!name_var}" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/$stamp-artifact.json"
+          done
+      - name: Download genuine verified post-victory public artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: ${{ env.VICTORY_RUN_ID }}
+          name: ${{ env.VICTORY_ARTIFACT }}
+          path: ${{ runner.temp }}/victory
+      - name: Download genuine verified pre-battle public artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: ${{ env.PRE_RUN_ID }}
+          name: ${{ env.PRE_ARTIFACT }}
+          path: ${{ runner.temp }}/pre-battle
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml tesseract-ocr
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
+      - name: Guard actual save bytes and run recovered sample progression
+        run: |
+          set -euxo pipefail
+          echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
+          /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
+          /usr/bin/python3 -B - <<'PYSEED'
+          import hashlib,json,os,shutil,sys
+          from pathlib import Path
+          sys.path.insert(0,'experiments/stock-progression-20261226')
+          from progression import read_state,validate_seed
+          r=Path(os.environ['RUNNER_TEMP'])
+          def select(folder,expected,target):
+              files=[p for p in (r/folder).rglob('*') if p.is_file() and p.suffix in ('.sav','.asav') and hashlib.sha256(p.read_bytes()).hexdigest()==expected]
+              if not files:raise RuntimeError('exact admitted native save bytes not found: '+folder)
+              source=sorted(files)[0];print('ACTUAL_ARTIFACT_SAVE',folder,source.relative_to(r),expected,len(files));shutil.copyfile(source,r/target)
+              return read_state((r/target).read_bytes())
+          pre=select('pre-battle',os.environ['PRE_SHA'],'pre-battle.sav');post=select('victory',os.environ['SEED_SHA'],'post-victory.sav');validate_seed(pre,post)
+          # This receipt asserts only readback of already-admitted native saves,
+          # not an independently witnessed victory or newly fabricated state.
+          doc={'status':'NATIVE_VICTORY','deployment':'STR_SF_RELAY','pre_battle_sha256':pre['sha'],'post_victory_sha256':post['sha'],'run_url':'https://github.com/SemperSupra/oxce-mods/actions/runs/'+os.environ['VICTORY_RUN_ID']}
+          (r/'admitted-victory.json').write_text(json.dumps(doc,indent=2)); print(json.dumps(doc))
+          PYSEED
+          timeout -k 10s 720s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-progression-20261226/progression.py \
+            --engine "$RUNNER_TEMP/oxce-build/bin/openxcom" --engine-sha d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038 \
+            --engine-data "$RUNNER_TEMP/oxce-src/bin" --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" --game-sha 164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187 \
+            --seed "$RUNNER_TEMP/post-victory.sav" --seed-sha "$SEED_SHA" --pre-battle "$RUNNER_TEMP/pre-battle.sav" --pre-battle-sha "$PRE_SHA" --victory-receipt "$RUNNER_TEMP/admitted-victory.json" --out "$RUNNER_TEMP/progression-observer"
+      - name: Preserve actual native evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: progression-native-recovered-sample
+          path: |
+            ${{ runner.temp }}/campaign-opening-evidence
+            ${{ runner.temp }}/progression-observer/*/evidence
+            ${{ runner.temp }}/admitted-victory.json
+            ${{ runner.temp }}/VICTORY-artifact.json
+            ${{ runner.temp }}/PRE-artifact.json
+          retention-days: 7
+          if-no-files-found: warn
