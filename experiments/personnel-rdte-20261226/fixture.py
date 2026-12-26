@@ -51,7 +51,7 @@ try:
     click(287,16);frame('basescape');click(251,168);frame('purchase-initial')
     # Source-confirmed order: surveyor, scientist, engineer; up-arrow x240.
     click(240,58);click(240,66);click(240,74);frame('purchase-selected');click(80,184);time.sleep(.5);frame('purchase-confirmed');click(251,194);time.sleep(.4);frame('geoscape-return')
-    hired=snap('hired-queued'); t=hired['transfers'];counts=(sum(1 for a in t if 'soldier' in a),sum(a.get('scientists',0) for a in t),sum(a.get('engineers',0) for a in t));check(counts==(1,1,1),'incorrect native transfer quantities: '+str(counts));check(all(a['hours']==1 for a in t),'unexpected transfer countdown');check(base['funds']-hired['funds']==55100,'incorrect purchase cost')
+    hired=snap('hired-queued'); t=hired['transfers'];counts=(sum(1 for a in t if 'soldier' in a),sum(a.get('scientists',0) for a in t),sum(a.get('engineers',0) for a in t));check(counts==(1,1,1),'incorrect native transfer quantities: '+str(counts));check(all(a['hours']==1 for a in t),'unexpected transfer countdown');check(base['funds']-hired['funds']==110100,'incorrect purchase cost')
     print('PASS_NATIVE_HIRE_QUEUE_FUNDS',counts,base['funds']-hired['funds'])
     for i in range(1,9):
         cmd('key','5','sleep','0.18','key','1');time.sleep(.2)
