@@ -1,0 +1,169 @@
+{
+  "nativeStatus": "PASS_NATIVE_COMBINED_STOCK_MIX",
+  "matchedState": true,
+  "arms": {
+    "combined": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 66,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 42,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "972b6bfe8287e48f40b5cd8286cb78c6c22a00b7a615180424969947bf279934",
+      "gain": [
+        0.3429272642287811,
+        0.21771300658578335
+      ],
+      "postHoldoutCorrelation": 0.9999996967663808,
+      "postHoldoutRMSError": 0.6017535317912632,
+      "pulseCorrelation": 0.9841503801268525,
+      "pulseAbsoluteSeconds": 7.337505668934241,
+      "peak": 2461.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "music-only": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 66,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 42,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "6322786c853030bf65be1d7829f91dae9b2b9cfa65fb47cd4cfa398ea1e48702",
+      "gain": [
+        0.34292900226980516
+      ],
+      "postHoldoutCorrelation": 0.9999998238446188,
+      "postHoldoutRMSError": 0.4519700718626871,
+      "pulseCorrelation": 0.0,
+      "pulseAbsoluteSeconds": 6.0,
+      "peak": 2298.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "effects-only": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 66,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 42,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "9ffd1e1921b305c69682e344af0b7268fc1c9b8bed10e218a532cba18358bbf8",
+      "gain": [
+        0.21802529268176707
+      ],
+      "postHoldoutCorrelation": 0.9999952529267688,
+      "postHoldoutRMSError": 0.40918681634792303,
+      "pulseCorrelation": 0.9841527223574844,
+      "pulseAbsoluteSeconds": 7.354920634920635,
+      "peak": 1269.0,
+      "clipped": 0,
+      "nativePass": true
+    },
+    "mute": {
+      "before": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 66,
+        "turn": 1,
+        "ammo": 8,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "after": {
+        "selected": 1,
+        "position": [
+          3,
+          3,
+          0
+        ],
+        "tu": 42,
+        "turn": 1,
+        "ammo": 7,
+        "weapon": 2,
+        "ambience": 41,
+        "ambientVolume": 0.65
+      },
+      "raw_sha256": "7cfdd1c5f4b163e551bc4b56f5737b5c92f14f2cbe9bd010829c7318a5c210b9",
+      "gain": [],
+      "postHoldoutCorrelation": null,
+      "postHoldoutRMSError": 0.0,
+      "pulseCorrelation": 0.0,
+      "pulseAbsoluteSeconds": 6.0,
+      "peak": 0.0,
+      "clipped": 0,
+      "nativePass": true
+    }
+  }
+}
