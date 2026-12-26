@@ -1,0 +1,956 @@
+{
+  "scope": "supplemental 1s and 5s reference identity of prior actual native captures; earlier 186ms gate remains failed; no longform-development or listening approval",
+  "archive_sha256": "0e7695ad2ca64eed21731321d87f15ba9fe032394696d96ea8607069ba8901f0",
+  "short_archive_sha256": "242a07d851ca92c33512492770a824869f5a739f0521d96ea6c83c404f58e12f",
+  "stock_sha256": "d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038",
+  "cases": {
+    "strategic": {
+      "artifact_sha256": "3eac3585a590364a7d5b1305f2ef0c9d6ad225778778560c168db04679ca8c7a",
+      "prior_186ms_gate": "FAIL 7/10 margin",
+      "expected": "gmgeo1",
+      "1s": [
+        {
+          "offset": 22050,
+          "target": {
+            "match": 0.9999992073765666,
+            "lag": 123810
+          },
+          "immediate_short": {
+            "match": 0.9999992073765668,
+            "lag": 123810
+          },
+          "best_other": "new-gmenbase",
+          "best_other_match": 0.8954277896759497,
+          "role_margin": 0.10457141770061684,
+          "longform_margin": -2.220446049250313e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.7299053337453023,
+              "lag": 129122
+            },
+            "new-gmgeo1": {
+              "match": 0.9999992073765666,
+              "lag": 123810
+            },
+            "old-gmtactic1": {
+              "match": 0.3341532989020256,
+              "lag": 467088
+            },
+            "new-gmtactic1": {
+              "match": 0.5272668990238618,
+              "lag": 1115860
+            },
+            "old-gminter": {
+              "match": 0.4301789965951348,
+              "lag": 406250
+            },
+            "new-gminter": {
+              "match": 0.4730300160823036,
+              "lag": 222834
+            },
+            "old-gmenbase": {
+              "match": 0.7472357845782218,
+              "lag": 546769
+            },
+            "new-gmenbase": {
+              "match": 0.8954277896759497,
+              "lag": 300210
+            },
+            "short-gmgeo1": {
+              "match": 0.9999992073765668,
+              "lag": 123810
+            },
+            "short-gmtactic1": {
+              "match": 0.48759136035319306,
+              "lag": 478213
+            },
+            "short-gminter": {
+              "match": 0.4730300160823038,
+              "lag": 222834
+            },
+            "short-gmenbase": {
+              "match": 0.8954277896759497,
+              "lag": 300210
+            }
+          }
+        },
+        {
+          "offset": 44100,
+          "target": {
+            "match": 0.9999989349223228,
+            "lag": 145860
+          },
+          "immediate_short": {
+            "match": 0.9999989349223227,
+            "lag": 145860
+          },
+          "best_other": "old-gmgeo1",
+          "best_other_match": 0.6951442790244378,
+          "role_margin": 0.3048546558978851,
+          "longform_margin": 1.1102230246251565e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.6951442790244378,
+              "lag": 151670
+            },
+            "new-gmgeo1": {
+              "match": 0.9999989349223228,
+              "lag": 145860
+            },
+            "old-gmtactic1": {
+              "match": 0.3235515343015638,
+              "lag": 216620
+            },
+            "new-gmtactic1": {
+              "match": 0.5019629126773935,
+              "lag": 1469869
+            },
+            "old-gminter": {
+              "match": 0.401787325534369,
+              "lag": 240076
+            },
+            "new-gminter": {
+              "match": 0.4587039052826285,
+              "lag": 1214780
+            },
+            "old-gmenbase": {
+              "match": 0.5544521347522263,
+              "lag": 328074
+            },
+            "new-gmenbase": {
+              "match": 0.6665207452024492,
+              "lag": 520709
+            },
+            "short-gmgeo1": {
+              "match": 0.9999989349223227,
+              "lag": 145860
+            },
+            "short-gmtactic1": {
+              "match": 0.46774969830075297,
+              "lag": 212706
+            },
+            "short-gminter": {
+              "match": 0.45333064800723005,
+              "lag": 236667
+            },
+            "short-gmenbase": {
+              "match": 0.6665207452024494,
+              "lag": 520709
+            }
+          }
+        },
+        {
+          "offset": 66150,
+          "target": {
+            "match": 0.999998872783894,
+            "lag": 167910
+          },
+          "immediate_short": {
+            "match": 0.9999988727838938,
+            "lag": 167910
+          },
+          "best_other": "new-gmenbase",
+          "best_other_match": 0.617546306952611,
+          "role_margin": 0.38245256583128295,
+          "longform_margin": 2.220446049250313e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.5785955278489447,
+              "lag": 171453
+            },
+            "new-gmgeo1": {
+              "match": 0.999998872783894,
+              "lag": 167910
+            },
+            "old-gmtactic1": {
+              "match": 0.09388779611969003,
+              "lag": 634371
+            },
+            "new-gmtactic1": {
+              "match": 0.1308400994355585,
+              "lag": 2075624
+            },
+            "old-gminter": {
+              "match": 0.3819701453973356,
+              "lag": 454897
+            },
+            "new-gminter": {
+              "match": 0.46711289501247494,
+              "lag": 453379
+            },
+            "old-gmenbase": {
+              "match": 0.39022037266648485,
+              "lag": 393135
+            },
+            "new-gmenbase": {
+              "match": 0.617546306952611,
+              "lag": 1932697
+            },
+            "short-gmgeo1": {
+              "match": 0.9999988727838938,
+              "lag": 167910
+            },
+            "short-gmtactic1": {
+              "match": 0.12842678184446807,
+              "lag": 674781
+            },
+            "short-gminter": {
+              "match": 0.46711289501247505,
+              "lag": 453379
+            },
+            "short-gmenbase": {
+              "match": 0.5133429635615718,
+              "lag": 675060
+            }
+          }
+        },
+        {
+          "offset": 88200,
+          "target": {
+            "match": 0.9999992153743986,
+            "lag": 189960
+          },
+          "immediate_short": {
+            "match": 0.9999992153743983,
+            "lag": 189960
+          },
+          "best_other": "new-gmenbase",
+          "best_other_match": 0.8642070983949036,
+          "role_margin": 0.135792116979495,
+          "longform_margin": 3.3306690738754696e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.800327731622917,
+              "lag": 189960
+            },
+            "new-gmgeo1": {
+              "match": 0.9999992153743986,
+              "lag": 189960
+            },
+            "old-gmtactic1": {
+              "match": 0.14853894911082077,
+              "lag": 503762
+            },
+            "new-gmtactic1": {
+              "match": 0.2907596351165165,
+              "lag": 1580417
+            },
+            "old-gminter": {
+              "match": 0.3588035210867796,
+              "lag": 341031
+            },
+            "new-gminter": {
+              "match": 0.38621856099079965,
+              "lag": 734054
+            },
+            "old-gmenbase": {
+              "match": 0.6198978524024076,
+              "lag": 661732
+            },
+            "new-gmenbase": {
+              "match": 0.8642070983949036,
+              "lag": 2042160
+            },
+            "short-gmgeo1": {
+              "match": 0.9999992153743983,
+              "lag": 189960
+            },
+            "short-gmtactic1": {
+              "match": 0.2722396616889246,
+              "lag": 499716
+            },
+            "short-gminter": {
+              "match": 0.37653634229174193,
+              "lag": 337154
+            },
+            "short-gmenbase": {
+              "match": 0.7338707693212108,
+              "lag": 41121
+            }
+          }
+        },
+        {
+          "offset": 110250,
+          "target": {
+            "match": 0.9999989412083411,
+            "lag": 212010
+          },
+          "immediate_short": {
+            "match": 0.9999989412083413,
+            "lag": 212010
+          },
+          "best_other": "new-gmenbase",
+          "best_other_match": 0.8827819372322281,
+          "role_margin": 0.11721700397611301,
+          "longform_margin": -2.220446049250313e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.6979576332840367,
+              "lag": 215891
+            },
+            "new-gmgeo1": {
+              "match": 0.9999989412083411,
+              "lag": 212010
+            },
+            "old-gmtactic1": {
+              "match": 0.18725275202058952,
+              "lag": 482176
+            },
+            "new-gmtactic1": {
+              "match": 0.2623883007242657,
+              "lag": 476951
+            },
+            "old-gminter": {
+              "match": 0.2832720557691649,
+              "lag": 9791
+            },
+            "new-gminter": {
+              "match": 0.30999922261875423,
+              "lag": 121672
+            },
+            "old-gmenbase": {
+              "match": 0.7128362745613257,
+              "lag": 680237
+            },
+            "new-gmenbase": {
+              "match": 0.8827819372322281,
+              "lag": 2064211
+            },
+            "short-gmgeo1": {
+              "match": 0.9999989412083413,
+              "lag": 212010
+            },
+            "short-gmtactic1": {
+              "match": 0.2623883007242657,
+              "lag": 476951
+            },
+            "short-gminter": {
+              "match": 0.31771230410480694,
+              "lag": 5909
+            },
+            "short-gmenbase": {
+              "match": 0.858288557026179,
+              "lag": 35611
+            }
+          }
+        },
+        {
+          "offset": 132300,
+          "target": {
+            "match": 0.9999989070590126,
+            "lag": 234060
+          },
+          "immediate_short": {
+            "match": 0.9999989070590125,
+            "lag": 234060
+          },
+          "best_other": "new-gmenbase",
+          "best_other_match": 0.8399517133350423,
+          "role_margin": 0.16004719372397036,
+          "longform_margin": 1.1102230246251565e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.7397115152209409,
+              "lag": 234060
+            },
+            "new-gmgeo1": {
+              "match": 0.9999989070590126,
+              "lag": 234060
+            },
+            "old-gmtactic1": {
+              "match": 0.1129658816977986,
+              "lag": 482898
+            },
+            "new-gmtactic1": {
+              "match": 0.16542128983858942,
+              "lag": 477672
+            },
+            "old-gminter": {
+              "match": 0.37369117100239946,
+              "lag": 355970
+            },
+            "new-gminter": {
+              "match": 0.40726333488128014,
+              "lag": 355368
+            },
+            "old-gmenbase": {
+              "match": 0.7080540109934665,
+              "lag": 410460
+            },
+            "new-gmenbase": {
+              "match": 0.8399517133350423,
+              "lag": 57660
+            },
+            "short-gmgeo1": {
+              "match": 0.9999989070590125,
+              "lag": 234060
+            },
+            "short-gmtactic1": {
+              "match": 0.16542128983858945,
+              "lag": 477672
+            },
+            "short-gminter": {
+              "match": 0.40726333488128014,
+              "lag": 355368
+            },
+            "short-gmenbase": {
+              "match": 0.8300219912797868,
+              "lag": 410460
+            }
+          }
+        }
+      ],
+      "5s": [
+        {
+          "offset": 22050,
+          "target": {
+            "match": 0.9999990537108251,
+            "lag": 123810
+          },
+          "immediate_short": {
+            "match": 0.9999990537108253,
+            "lag": 123810
+          },
+          "best_other": "short-gmenbase",
+          "best_other_match": 0.671977038976836,
+          "role_margin": 0.32802201473398906,
+          "longform_margin": -2.220446049250313e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.6642180385421342,
+              "lag": 123810
+            },
+            "new-gmgeo1": {
+              "match": 0.9999990537108251,
+              "lag": 123810
+            },
+            "old-gmtactic1": {
+              "match": 0.13184058451101757,
+              "lag": 467589
+            },
+            "new-gmtactic1": {
+              "match": 0.193717228670277,
+              "lag": 1446810
+            },
+            "old-gminter": {
+              "match": 0.2248008036043615,
+              "lag": 407255
+            },
+            "new-gminter": {
+              "match": 0.24535954000441323,
+              "lag": 1193235
+            },
+            "old-gmenbase": {
+              "match": 0.5210823855830892,
+              "lag": 300211
+            },
+            "new-gmenbase": {
+              "match": 0.6719770389768356,
+              "lag": 300211
+            },
+            "short-gmgeo1": {
+              "match": 0.9999990537108253,
+              "lag": 123810
+            },
+            "short-gmtactic1": {
+              "match": 0.1730536969991405,
+              "lag": 169213
+            },
+            "short-gminter": {
+              "match": 0.22388630408814855,
+              "lag": 407255
+            },
+            "short-gmenbase": {
+              "match": 0.671977038976836,
+              "lag": 300211
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "target_min": 0.999998872783894,
+        "role_margin_windows": 6,
+        "max_lag_drift_samples": 0,
+        "five_second_target": 0.9999990537108251,
+        "five_second_role_margin": 0.32802201473398906,
+        "five_second_immediate_short_margin": -2.220446049250313e-16,
+        "mute_peak": 0.0,
+        "pass_role_identity": true
+      }
+    },
+    "defeat": {
+      "artifact_sha256": "7d346a9d7c7a20628b3191281b8f8d8644d65f48caf26ed277b69d2cab70c083",
+      "prior_186ms_gate": "FAIL 7/10 margin",
+      "expected": "gmenbase",
+      "1s": [
+        {
+          "offset": 22050,
+          "target": {
+            "match": 0.9999993625622764,
+            "lag": 43298
+          },
+          "immediate_short": {
+            "match": 0.9999487187343421,
+            "lag": 43298
+          },
+          "best_other": "new-gmgeo1",
+          "best_other_match": 0.8710412556734178,
+          "role_margin": 0.12895810688885856,
+          "longform_margin": 5.064382793429356e-05,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.7838629816285602,
+              "lag": 188593
+            },
+            "new-gmgeo1": {
+              "match": 0.8710412556734178,
+              "lag": 219698
+            },
+            "old-gmtactic1": {
+              "match": 0.16283555304366926,
+              "lag": 472835
+            },
+            "new-gmtactic1": {
+              "match": 0.23417658700044525,
+              "lag": 1610163
+            },
+            "old-gminter": {
+              "match": 0.3088728835108341,
+              "lag": 10390
+            },
+            "new-gminter": {
+              "match": 0.3402576905289651,
+              "lag": 120866
+            },
+            "old-gmenbase": {
+              "match": 0.7709960383072578,
+              "lag": 369210
+            },
+            "new-gmenbase": {
+              "match": 0.9999993625622764,
+              "lag": 43298
+            },
+            "short-gmgeo1": {
+              "match": 0.8710412556734177,
+              "lag": 219698
+            },
+            "short-gmtactic1": {
+              "match": 0.22052372599004072,
+              "lag": 484635
+            },
+            "short-gminter": {
+              "match": 0.34937954685823647,
+              "lag": 5103
+            },
+            "short-gmenbase": {
+              "match": 0.9999487187343421,
+              "lag": 43298
+            }
+          }
+        },
+        {
+          "offset": 44100,
+          "target": {
+            "match": 0.9999990305079869,
+            "lag": 65348
+          },
+          "immediate_short": {
+            "match": 0.9999383538053873,
+            "lag": 418148
+          },
+          "best_other": "new-gmgeo1",
+          "best_other_match": 0.814065965058116,
+          "role_margin": 0.18593306544987087,
+          "longform_margin": 6.0676702599571364e-05,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.6774282529761986,
+              "lag": 245293
+            },
+            "new-gmgeo1": {
+              "match": 0.814065965058116,
+              "lag": 241748
+            },
+            "old-gmtactic1": {
+              "match": 0.07691348176627882,
+              "lag": 476427
+            },
+            "new-gmtactic1": {
+              "match": 0.12111901266076851,
+              "lag": 1609205
+            },
+            "old-gminter": {
+              "match": 0.37677458023023974,
+              "lag": 362722
+            },
+            "new-gminter": {
+              "match": 0.398069539225339,
+              "lag": 362387
+            },
+            "old-gmenbase": {
+              "match": 0.6768795920933023,
+              "lag": 421693
+            },
+            "new-gmenbase": {
+              "match": 0.9999990305079869,
+              "lag": 65348
+            },
+            "short-gmgeo1": {
+              "match": 0.814065965058116,
+              "lag": 241748
+            },
+            "short-gmtactic1": {
+              "match": 0.11888582900318118,
+              "lag": 485360
+            },
+            "short-gminter": {
+              "match": 0.39806953922533916,
+              "lag": 362387
+            },
+            "short-gmenbase": {
+              "match": 0.9999383538053873,
+              "lag": 418148
+            }
+          }
+        },
+        {
+          "offset": 66150,
+          "target": {
+            "match": 0.9999993837191048,
+            "lag": 87398
+          },
+          "immediate_short": {
+            "match": 0.9999532507135126,
+            "lag": 87398
+          },
+          "best_other": "new-gmgeo1",
+          "best_other_match": 0.8671324126281711,
+          "role_margin": 0.1328669710909337,
+          "longform_margin": 4.613300559219713e-05,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.7053065529475447,
+              "lag": 268528
+            },
+            "new-gmgeo1": {
+              "match": 0.8671324126281711,
+              "lag": 881198
+            },
+            "old-gmtactic1": {
+              "match": 0.12198616786758917,
+              "lag": 353574
+            },
+            "new-gmtactic1": {
+              "match": 0.18441652337856645,
+              "lag": 174
+            },
+            "old-gminter": {
+              "match": 0.4627883130139513,
+              "lag": 150062
+            },
+            "new-gminter": {
+              "match": 0.6278703077172612,
+              "lag": 1387898
+            },
+            "old-gmenbase": {
+              "match": 0.7020959359567024,
+              "lag": 92128
+            },
+            "new-gmenbase": {
+              "match": 0.9999993837191048,
+              "lag": 87398
+            },
+            "short-gmgeo1": {
+              "match": 0.855445940784447,
+              "lag": 263798
+            },
+            "short-gmtactic1": {
+              "match": 0.18441652337856645,
+              "lag": 174
+            },
+            "short-gminter": {
+              "match": 0.5570270390086266,
+              "lag": 143679
+            },
+            "short-gmenbase": {
+              "match": 0.9999532507135126,
+              "lag": 87398
+            }
+          }
+        },
+        {
+          "offset": 88200,
+          "target": {
+            "match": 0.99999933461235,
+            "lag": 109448
+          },
+          "immediate_short": {
+            "match": 0.99999933461235,
+            "lag": 109448
+          },
+          "best_other": "old-gmenbase",
+          "best_other_match": 0.7954286193939368,
+          "role_margin": 0.2045707152184132,
+          "longform_margin": 0.0,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.6854793640974349,
+              "lag": 281119
+            },
+            "new-gmgeo1": {
+              "match": 0.7020845101821832,
+              "lag": 903249
+            },
+            "old-gmtactic1": {
+              "match": 0.15803795709917054,
+              "lag": 265046
+            },
+            "new-gmtactic1": {
+              "match": 0.2509855031135084,
+              "lag": 859057
+            },
+            "old-gminter": {
+              "match": 0.4337257350427632,
+              "lag": 495100
+            },
+            "new-gminter": {
+              "match": 0.48206830550448576,
+              "lag": 859147
+            },
+            "old-gmenbase": {
+              "match": 0.7954286193939368,
+              "lag": 109448
+            },
+            "new-gmenbase": {
+              "match": 0.99999933461235,
+              "lag": 109448
+            },
+            "short-gmgeo1": {
+              "match": 0.6848772213971784,
+              "lag": 285849
+            },
+            "short-gmtactic1": {
+              "match": 0.22363019343279275,
+              "lag": 263707
+            },
+            "short-gminter": {
+              "match": 0.42823209058187794,
+              "lag": 492511
+            },
+            "short-gmenbase": {
+              "match": 0.99999933461235,
+              "lag": 109448
+            }
+          }
+        },
+        {
+          "offset": 110250,
+          "target": {
+            "match": 0.9999996058483135,
+            "lag": 131498
+          },
+          "immediate_short": {
+            "match": 0.9999996058483133,
+            "lag": 131498
+          },
+          "best_other": "new-gmgeo1",
+          "best_other_match": 0.7889615522512068,
+          "role_margin": 0.2110380535971067,
+          "longform_margin": 2.220446049250313e-16,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.7459856797232628,
+              "lag": 332985
+            },
+            "new-gmgeo1": {
+              "match": 0.7889615522512068,
+              "lag": 1189898
+            },
+            "old-gmtactic1": {
+              "match": 0.13396654774580816,
+              "lag": 265036
+            },
+            "new-gmtactic1": {
+              "match": 0.221445734098709,
+              "lag": 1696948
+            },
+            "old-gminter": {
+              "match": 0.5147390372080528,
+              "lag": 14723
+            },
+            "new-gminter": {
+              "match": 0.6064903478831312,
+              "lag": 1420748
+            },
+            "old-gmenbase": {
+              "match": 0.7824838408800393,
+              "lag": 136674
+            },
+            "new-gmenbase": {
+              "match": 0.9999996058483135,
+              "lag": 131498
+            },
+            "short-gmgeo1": {
+              "match": 0.783806066411914,
+              "lag": 329949
+            },
+            "short-gmtactic1": {
+              "match": 0.18242507959067483,
+              "lag": 265395
+            },
+            "short-gminter": {
+              "match": 0.4927336634830168,
+              "lag": 176499
+            },
+            "short-gmenbase": {
+              "match": 0.9999996058483133,
+              "lag": 131498
+            }
+          }
+        },
+        {
+          "offset": 132300,
+          "target": {
+            "match": 0.9999982404062072,
+            "lag": 153548
+          },
+          "immediate_short": {
+            "match": 0.9999982404062072,
+            "lag": 153548
+          },
+          "best_other": "old-gmenbase",
+          "best_other_match": 0.6139298318967596,
+          "role_margin": 0.38606840850944757,
+          "longform_margin": 0.0,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.5859316380624292,
+              "lag": 267626
+            },
+            "new-gmgeo1": {
+              "match": 0.5325281170211734,
+              "lag": 947349
+            },
+            "old-gmtactic1": {
+              "match": 0.09806772289862262,
+              "lag": 2352
+            },
+            "new-gmtactic1": {
+              "match": 0.3092275790081011,
+              "lag": 440753
+            },
+            "old-gminter": {
+              "match": 0.37294506765384444,
+              "lag": 133073
+            },
+            "new-gminter": {
+              "match": 0.4053788526182189,
+              "lag": 1425580
+            },
+            "old-gmenbase": {
+              "match": 0.6139298318967596,
+              "lag": 148370
+            },
+            "new-gmenbase": {
+              "match": 0.9999982404062072,
+              "lag": 153548
+            },
+            "short-gmgeo1": {
+              "match": 0.5050318379321248,
+              "lag": 329948
+            },
+            "short-gmtactic1": {
+              "match": 0.3092275790081011,
+              "lag": 440753
+            },
+            "short-gminter": {
+              "match": 0.371038025396192,
+              "lag": 131502
+            },
+            "short-gmenbase": {
+              "match": 0.9999982404062072,
+              "lag": 153548
+            }
+          }
+        }
+      ],
+      "5s": [
+        {
+          "offset": 22050,
+          "target": {
+            "match": 0.999999352738228,
+            "lag": 43298
+          },
+          "immediate_short": {
+            "match": 0.9250976288236795,
+            "lag": 43298
+          },
+          "best_other": "short-gmgeo1",
+          "best_other_match": 0.7490448750946959,
+          "role_margin": 0.2509544776435322,
+          "longform_margin": 0.07490172391454852,
+          "all": {
+            "old-gmgeo1": {
+              "match": 0.5774628387789652,
+              "lag": 219698
+            },
+            "new-gmgeo1": {
+              "match": 0.7490448750946956,
+              "lag": 219698
+            },
+            "old-gmtactic1": {
+              "match": 0.06283600161592827,
+              "lag": 453872
+            },
+            "new-gmtactic1": {
+              "match": 0.1319000147623182,
+              "lag": 1630811
+            },
+            "old-gminter": {
+              "match": 0.2444710804269793,
+              "lag": 90098
+            },
+            "new-gminter": {
+              "match": 0.31657771994587247,
+              "lag": 1079873
+            },
+            "old-gmenbase": {
+              "match": 0.6201153445744647,
+              "lag": 43298
+            },
+            "new-gmenbase": {
+              "match": 0.999999352738228,
+              "lag": 43298
+            },
+            "short-gmgeo1": {
+              "match": 0.7490448750946959,
+              "lag": 219698
+            },
+            "short-gmtactic1": {
+              "match": 0.08328142072756099,
+              "lag": 418474
+            },
+            "short-gminter": {
+              "match": 0.27224567484453377,
+              "lag": 87624
+            },
+            "short-gmenbase": {
+              "match": 0.9250976288236795,
+              "lag": 43298
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "target_min": 0.9999982404062072,
+        "role_margin_windows": 6,
+        "max_lag_drift_samples": 0,
+        "five_second_target": 0.999999352738228,
+        "five_second_role_margin": 0.2509544776435322,
+        "five_second_immediate_short_margin": 0.07490172391454852,
+        "mute_peak": 0.0,
+        "pass_role_identity": true
+      }
+    }
+  }
+}
