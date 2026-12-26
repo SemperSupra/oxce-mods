@@ -100,3 +100,39 @@ func TestOriginalScoreLongForm(t *testing.T) {
 		}
 	}
 }
+
+func TestOriginalScoreRoleOrchestration(t *testing.T) {
+	roles:=[]string{"gmgeo1","gminter","gmtactic1","gmenbase"}
+	const n=4096
+	for kind:=0;kind<4;kind++ {
+		waves:=map[string][]float64{}
+		for _,role:=range roles {
+			x:=make([]float64,n)
+			var energy float64
+			for i:=range x {
+				x[i]=scoreVoice(role,kind,2*math.Pi*220*float64(i)/scoreRate,float64(i)/(n-1))
+				if math.IsNaN(x[i]) || math.IsInf(x[i],0) || math.Abs(x[i])>1.00001 { t.Fatalf("%s voice %d sample out of range",role,kind) }
+				energy+=x[i]*x[i]
+			}
+			if energy<.05*n { t.Fatalf("%s voice too quiet",role) }
+			waves[role]=x
+		}
+		for i,role:=range roles {
+			for _,other:=range roles[:i] {
+				var dot,a,b float64
+				for j,x:=range waves[role] { y:=waves[other][j];dot+=x*y;a+=x*x;b+=y*y }
+				if math.Abs(dot)/math.Sqrt(a*b)>.97 {t.Fatalf("shared oscillator across roles: %s vs %s, voice %d",role,other,kind)}
+			}
+		}
+	}
+	// The orchestration must not remove the field arrangement's space for
+	// events. Native playback and waveform discrimination are separate gates.
+	tracks:=originalScoreTracks()
+	rms:=func(path string) float64 {
+		w:=tracks["SOUND/"+path+".wav"]
+		var sum float64
+		for i:=44;i<len(w);i+=2 { x:=float64(int16(binary.LittleEndian.Uint16(w[i:])));sum+=x*x }
+		return math.Sqrt(sum/float64((len(w)-44)/2))
+	}
+	if rms("gmtactic1")>=rms("gminter") {t.Fatal("field score masks more than interception")}
+}
