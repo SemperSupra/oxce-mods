@@ -1,4 +1,4 @@
-name: Signal Frontier stock original window popup family
+name: Signal Frontier stock original window popup family supplemental variants
 on:
   push:
     branches: [rdte/sf-stock-popup-family-20261227]
@@ -84,13 +84,13 @@ jobs:
           pactl set-sink-volume oxce_avqa 100%
           pactl set-sink-mute oxce_avqa 0
           trap 'pulseaudio -k || true' EXIT
-          cp experiments/stock-campaign/native_popup.py "$RUNNER_TEMP/av-evidence/"
-          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign:$RUNNER_TEMP/harness/experiments/stock-starters" OPENBLAS_NUM_THREADS=1 timeout -k 5s 330s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/av-evidence/native_popup.py"
+          cp experiments/stock-campaign/native_popup_retry.py "$RUNNER_TEMP/av-evidence/"
+          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign:$RUNNER_TEMP/harness/experiments/stock-starters" OPENBLAS_NUM_THREADS=1 timeout -k 5s 420s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/av-evidence/native_popup_retry.py"
       - name: Retain partial and terminal evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: stock-popup-family-${{ github.run_attempt }}
+          name: stock-popup-family-all-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/av-evidence
             ${{ runner.temp }}/build/signal-frontier-source.zip
