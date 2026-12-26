@@ -147,6 +147,20 @@ class Guards(unittest.TestCase):
    self.assertFalse(p.research_completed_modal(out,small,big))
    bad=im.copy();bad.paste(bad.crop((128,292,288,324)),(352,292));bad.save(out)
    self.assertFalse(p.research_completed_modal(out,small,big))
+  available=Path(os.environ['AVAILABLE_SCREEN_REFERENCE'])
+  self.assertEqual(p.sha(available.read_bytes()),os.environ['AVAILABLE_SCREEN_SHA'])
+  self.assertTrue(p.research_available_modal(available,small,big))
+  for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0010-modal.png','0011-modal.png'):
+   self.assertFalse(p.research_available_modal(root/wrong,small,big))
+  self.assertFalse(p.research_available_modal(completion,small,big))
+  with tempfile.TemporaryDirectory() as work:
+   out=Path(work)/'negative-available.png';im=Image.open(available).convert('RGB')
+   bad=im.copy();bad.paste(bad.crop((160,330,480,360)),(160,298));bad.save(out)
+   self.assertFalse(p.research_available_modal(out,small,big))
+   bad=im.copy();bad.paste(bad.crop((144,130,500,164)),(144,96));bad.save(out)
+   self.assertFalse(p.research_available_modal(out,small,big))
+   bad=im.copy();bad.paste(bad.crop((144,96,500,130)),(144,130));bad.save(out)
+   self.assertFalse(p.research_available_modal(out,small,big))
   mapref=Path(os.environ['MAP_SCREEN_REFERENCE'])
   self.assertEqual(p.sha(mapref.read_bytes()),os.environ['MAP_SCREEN_SHA'])
   self.assertTrue(p.checkpoint_map_oracle(mapref,mapref))
@@ -160,3 +174,4 @@ class Guards(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+

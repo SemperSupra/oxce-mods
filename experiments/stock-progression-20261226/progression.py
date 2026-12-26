@@ -168,6 +168,26 @@ def research_completed_modal(frame,small,big):
     except (OSError,ValueError):
         return False
 
+def research_available_modal(frame,small,big):
+    # Actual run 52019295748 artifact 17939008279, after native shell
+    # completion. Both offers must be observed; this test deliberately
+    # dismisses with OK, not Allocate research or a passive-route selection.
+    checks=(
+        ("Research now available",(132,38,510,70),big,RESEARCH_INK),
+        ("Examine relay sample",(144,96,500,130),big,RESEARCH_INK),
+        ("Passive signal survey",(144,130,500,164),big,RESEARCH_INK),
+        ("OK",(160,298,480,328),small,BASE_INK),
+        ("Allocate research",(160,330,480,360),small,BASE_INK),
+    )
+    try:
+        with Image.open(frame) as source:
+            if source.size!=(640,400):return False
+            image=source.convert('RGB')
+            return all(font_match(image,rect,font,label,ink)
+                       for label,rect,font,ink in checks)
+    except (OSError,ValueError):
+        return False
+
 def checkpoint_map_oracle(frame,reference):
     # Compare only static non-clock map chrome from the immediately preceding
     # native load of this exact checkpoint. The center globe can rotate; these
@@ -393,6 +413,11 @@ def resume_signal_cancel(args,initial,before):
         print('PASS_RESEARCH_COMPLETED_MODAL_STOCK_FONT_GUARDS',frame.name)
         d.click(104,154)  # guarded OK only; View reports is never clicked
         frame=d.frame('after-research-completed-ok')
+        check(research_available_modal(frame,d.font,d.bigfont),
+              f'unrecognized screen after research OK; refusing further input: {frame.name}')
+        print('PASS_RESEARCH_AVAILABLE_EXACT_SAMPLE_AND_PASSIVE_OFFERS_GUARDS',frame.name)
+        d.click(160,156)  # guarded OK only, not Allocate research
+        frame=d.frame('after-research-available-ok')
         check(checkpoint_map_oracle(frame,args.map_reference),
               f'screen after guarded research OK is unseen; refusing save/reload: {frame.name}')
         after,raw=d.snap('research-complete-save')
@@ -442,6 +467,8 @@ def main():
     p.add_argument('--map-reference-sha')
     p.add_argument('--completion-reference',type=Path)
     p.add_argument('--completion-reference-sha')
+    p.add_argument('--available-reference',type=Path)
+    p.add_argument('--available-reference-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -457,6 +484,9 @@ def main():
         check(a.completion_reference is not None and a.completion_reference_sha
               and sha(a.completion_reference.read_bytes())==a.completion_reference_sha,
               'exact native research-completion reference missing or digest mismatch')
+        check(a.available_reference is not None and a.available_reference_sha
+              and sha(a.available_reference.read_bytes())==a.available_reference_sha,
+              'exact native research-available reference missing or digest mismatch')
         resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)
     try:
@@ -474,3 +504,4 @@ def main():
         print('PASS_NATIVE_RECOVERED_SAMPLE_RESEARCH_FOLLOWUPS_COLD_RELOAD',json.dumps(recalled,sort_keys=True))
     finally:second.close()
 if __name__=='__main__':main()
+
