@@ -9,7 +9,7 @@ import (
 
 func TestOriginalSoundCatalogs(t *testing.T) {
 	a, b := soundCatalogs(), soundCatalogs()
-	for name, count := range map[string]int{"SOUND/SAMPLE.CAT": 14, "SOUND/SAMPLE2.CAT": 40} {
+	for name, count := range map[string]int{"SOUND/SAMPLE.CAT": 14, "SOUND/SAMPLE2.CAT": 41} {
 		t.Run(name, func(t *testing.T) {
 			cat := a[name]
 			if !bytes.Equal(cat, b[name]) {
@@ -54,5 +54,15 @@ func TestOriginalSoundCatalogs(t *testing.T) {
 				t.Fatal("trailing bytes")
 			}
 		})
+	}
+}
+
+func TestSurveyPulseEndpointAndLevel(t *testing.T) {
+	w := surveyPulseWAV()
+	if len(w) != 44+2*5292 || binary.LittleEndian.Uint16(w[44:]) != 0 || binary.LittleEndian.Uint16(w[len(w)-2:]) != 0 {
+		t.Fatal("pulse must have expected duration and zero endpoints")
+	}
+	if !bytes.Equal(w, surveyPulseWAV()) {
+		t.Fatal("pulse synthesis must be deterministic")
 	}
 }
