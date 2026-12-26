@@ -136,6 +136,16 @@ class Guards(unittest.TestCase):
    self.assertFalse(p.signal_anomaly_modal(out,small,big))
    bad=im.copy();bad.paste(Image.open(root/'0010-modal.png').crop((10,96,502,160)),(10,96));bad.save(out)
    self.assertFalse(p.signal_anomaly_modal(out,small,big))
+  mapref=Path(os.environ['MAP_SCREEN_REFERENCE'])
+  self.assertEqual(p.sha(mapref.read_bytes()),os.environ['MAP_SCREEN_SHA'])
+  self.assertTrue(p.checkpoint_map_oracle(mapref,mapref))
+  self.assertTrue(p.checkpoint_map_oracle(root/'0001-guard.png',mapref))
+  self.assertFalse(p.checkpoint_map_oracle(root/'0010-modal.png',mapref))
+  self.assertFalse(p.checkpoint_map_oracle(anomaly,mapref))
+  with tempfile.TemporaryDirectory() as work:
+   out=Path(work)/'negative-map.png';im=Image.open(mapref).convert('RGB')
+   old=im.getpixel((4,4));im.putpixel((4,4),(0,0,0) if old!=(0,0,0) else (255,255,255));im.save(out)
+   self.assertFalse(p.checkpoint_map_oracle(out,mapref))
 
 
 if __name__=='__main__':unittest.main()

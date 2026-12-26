@@ -33,6 +33,11 @@ jobs:
       CHECKPOINT_ARTIFACT: progression-native-recovered-sample
       CHECKPOINT_ARTIFACT_SHA: 32c5d3577e41406e649b9bff096674627b860fa38041a784f00b3ebed02a3f05
       CHECKPOINT_SAVE_SHA: b25947cd37bb09a3a8fb1c89336941c264e46f73bb18369d76044dec8bcfd268
+      MAP_RUN_ID: 52016346595
+      MAP_ARTIFACT_ID: 17939030199
+      MAP_ARTIFACT: progression-native-signal-anomaly-cancel
+      MAP_ARTIFACT_SHA: 156d2d2828554f18a85d17c883b3a14b12851034b11b55de2d080654caed8af8
+      MAP_SCREEN_SHA: 8b12745e981bd4bc50d34c973979dbd1d42f397a33b412309b19cff994007a11
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -115,10 +120,10 @@ jobs:
           import os,re
           for k in ('VICTORY_RUN_ID','VICTORY_ARTIFACT_ID','PRE_RUN_ID','PRE_ARTIFACT_ID'):
               if not re.fullmatch(r'[0-9]+',os.environ[k]): raise RuntimeError(k+' not set to verified public handle')
-          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA'):
+          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA','MAP_SCREEN_SHA'):
               if not re.fullmatch(r'[0-9a-f]{64}',os.environ[k]): raise RuntimeError(k+' not set to verified sha256')
           PYVERIFY
-          for stamp in VICTORY PRE CHECKPOINT; do
+          for stamp in VICTORY PRE CHECKPOINT MAP; do
             id_var="${stamp}_ARTIFACT_ID"; sha_var="${stamp}_ARTIFACT_SHA"; run_var="${stamp}_RUN_ID"; name_var="${stamp}_ARTIFACT"
             gh api "repos/SemperSupra/oxce-mods/actions/artifacts/${!id_var}" > "$RUNNER_TEMP/$stamp-artifact.json"
             jq -e --arg sha "sha256:${!sha_var}" --arg id "${!run_var}" --arg name "${!name_var}" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/$stamp-artifact.json"
@@ -147,6 +152,14 @@ jobs:
           run-id: ${{ env.CHECKPOINT_RUN_ID }}
           name: ${{ env.CHECKPOINT_ARTIFACT }}
           path: ${{ runner.temp }}/checkpoint
+      - name: Download exact initial globe-map reference
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: ${{ env.MAP_RUN_ID }}
+          name: ${{ env.MAP_ARTIFACT }}
+          path: ${{ runner.temp }}/map-oracle
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -166,8 +179,11 @@ jobs:
           echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
           export RESEARCH_ORACLE_DIR="$RUNNER_TEMP/checkpoint/progression-observer/progression/evidence"
           export STOCK_FONT_DIR="$RUNNER_TEMP/oxce-src/bin/common/Language"
+          export MAP_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0001-checkpoint-loaded.png"
+          export MAP_SCREEN_SHA="$MAP_SCREEN_SHA"
           test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-research-button-pixels.png" && test -f "$RESEARCH_ORACLE_DIR/0003-current-research.png" && test -f "$RESEARCH_ORACLE_DIR/0011-modal.png"
           test "$(sha256sum "$RESEARCH_ORACLE_DIR/staffed-STR_SF_SURVEY_SHELL-0.sav" | cut -d' ' -f1)" = "$CHECKPOINT_SAVE_SHA"
+          test "$(sha256sum "$MAP_SCREEN_REFERENCE" | cut -d' ' -f1)" = "$MAP_SCREEN_SHA"
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -B - <<'PYSEED'
@@ -192,6 +208,7 @@ jobs:
             --engine-data "$RUNNER_TEMP/oxce-src/bin" --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" --game-sha 164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187 \
             --seed "$RUNNER_TEMP/post-victory.sav" --seed-sha "$SEED_SHA" --pre-battle "$RUNNER_TEMP/pre-battle.sav" --pre-battle-sha "$PRE_SHA" --victory-receipt "$RUNNER_TEMP/admitted-victory.json" \
             --checkpoint "$RESEARCH_ORACLE_DIR/staffed-STR_SF_SURVEY_SHELL-0.sav" --checkpoint-sha "$CHECKPOINT_SAVE_SHA" --checkpoint-receipt "$RUNNER_TEMP/checkpoint/admitted-victory.json" \
+            --map-reference "$MAP_SCREEN_REFERENCE" --map-reference-sha "$MAP_SCREEN_SHA" \
             --out "$RUNNER_TEMP/progression-cancel-observer"
       - name: Preserve actual native evidence even on failure
         if: always()

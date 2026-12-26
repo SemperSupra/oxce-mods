@@ -148,6 +148,20 @@ def signal_anomaly_modal(frame,small,big):
                        for label,rect,font in checks)
     except (OSError,ValueError):
         return False
+
+def checkpoint_map_oracle(frame,reference):
+    # Compare only static non-clock map chrome from the immediately preceding
+    # native load of this exact checkpoint. The center globe can rotate; these
+    # strips and the left rail do not. Centered modal states alter the left rail.
+    stable=((0,0,64,400),(0,0,514,20),(0,380,514,400),(514,0,640,140))
+    try:
+        with Image.open(frame) as source,Image.open(reference) as baseline:
+            if source.size!=(640,400) or baseline.size!=(640,400):return False
+            image=source.convert('RGB');known=baseline.convert('RGB')
+            return all(image.crop(rect).tobytes()==known.crop(rect).tobytes()
+                       for rect in stable)
+    except (OSError,ValueError):
+        return False
 def normalize(text): return ' '.join(re.findall(r'[A-Z0-9]+',text.upper()))
 class Driver:
     def __init__(self,args,label,seed):
@@ -335,7 +349,8 @@ def resume_signal_cancel(args,initial,before):
             frame=d.frame('after-contact-cancel')
             cancelled=signal_anomaly_modal(frame,d.font,d.bigfont)
         if not cancelled:
-            base_label_oracle(frame)
+            check(checkpoint_map_oracle(frame,args.map_reference),
+                  'initial loaded screen is not the admitted globe-map checkpoint')
             d.key('6')
             deadline=time.monotonic()+120
             while time.monotonic()<deadline:
@@ -346,15 +361,16 @@ def resume_signal_cancel(args,initial,before):
                     d.click(128,156)
                     frame=d.frame('after-contact-cancel')
                     continue
-                base_label_oracle(frame)
+                check(checkpoint_map_oracle(frame,args.map_reference),
+                      f'unrecognized native screen; refusing further input: {frame.name}')
                 time.sleep(.25)
         check(cancelled,'bounded native wait ended before the exact signal-anomaly modal')
         print('PASS_SIGNAL_ANOMALY_MODAL_STOCK_FONT_GUARDS',frame.name)
         d.click(128,178)
         time.sleep(.5)
         frame=d.frame('after-signal-cancel')
-        base_label_oracle(frame)
-        d.key('1')
+        check(checkpoint_map_oracle(frame,args.map_reference),
+              f'screen after anomaly Cancel did not return to the admitted map: {frame.name}')
         after,raw=d.snap('after-signal-cancel')
         assert_route(after,prior);assert_project(after,SHELL,prior)
         check(after['sample']==prior['sample'] and after['shells']==prior['shells']
@@ -379,6 +395,8 @@ def main():
     p.add_argument('--checkpoint',type=Path)
     p.add_argument('--checkpoint-sha')
     p.add_argument('--checkpoint-receipt',type=Path)
+    p.add_argument('--map-reference',type=Path)
+    p.add_argument('--map-reference-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -388,6 +406,9 @@ def main():
     if a.checkpoint is not None:
         check(a.checkpoint_sha and a.checkpoint_receipt is not None,
               'checkpoint hash and lineage receipt are required')
+        check(a.map_reference is not None and a.map_reference_sha
+              and sha(a.map_reference.read_bytes())==a.map_reference_sha,
+              'exact native map reference missing or digest mismatch')
         resume_signal_cancel(a,initial,before);return
     first=Driver(a,'progression',seed)
     try:
