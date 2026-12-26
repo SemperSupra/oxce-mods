@@ -9,12 +9,13 @@ from pathlib import Path
 from zipfile import ZipFile
 import yaml
 from PIL import Image, ImageOps
+from stock_font_label import read_font,match as font_match
 
 SHELL='STR_SF_SURVEY_SHELL'; EVIDENCE='STR_SF_FIELD_EVIDENCE'; RELAY='STR_SF_RELAY_RESEARCH'; PASSIVE='STR_SF_PASSIVE_SURVEY'
 SAMPLE='STR_SF_RELAY_SAMPLE'; BRIEF='STR_SF_FOLLOWUP_BRIEF'; OPENING='STR_SF_RELAY'
 FOLLOWUPS={'STR_SF_RESURVEY_SITE':'STR_SF_RESURVEY_MISSION','STR_SF_SECOND_SIGNAL_SITE':'STR_SF_SECOND_SIGNAL_MISSION'}
 REPORTS={'STR_SF_RESURVEY_RESULT','STR_SF_SECOND_SIGNAL_RESULT'}
-LABELS={SHELL:'REFERENCE SURVEY SHELL', EVIDENCE:'EXAMINE RELAY SAMPLE', RELAY:'SIGNAL INVESTIGATION'}
+LABELS={SHELL:'Reference survey shell', EVIDENCE:'Examine relay sample', RELAY:'Signal investigation'}
 ORDER=(SHELL,EVIDENCE,RELAY)
 
 def check(ok,msg):
@@ -125,6 +126,7 @@ class Driver:
         self.quick=self.saves/'_quick_.asav';self.log=self.profile/'user/openxcom.log';check(not self.quick.exists() and not self.log.exists(),'profile not clean')
         self.console=(self.evidence/'console.txt').open('w');self.proc=sp.Popen([str(args.engine),'-data',str(self.profile/'data'),'-user',str(self.profile/'user'),'-config',str(self.profile/'config'),'-load',self.seed.name],cwd=self.profile,env=dict(os.environ,SDL_AUDIODRIVER='dummy'),stdout=self.console,stderr=sp.STDOUT)
         self.counter=0;self.brief_seen=False
+        fontdir=args.engine_data/'common/Language'; self.font=read_font(fontdir);self.bigfont=read_font(fontdir,big=True)
     def health(self):
         check(self.proc.poll() is None,'stock process exited'); log=self.log.read_text(errors='replace') if self.log.exists() else ''
         check(not any(b in log for b in ('[FATAL]','[ERROR]')),'stock startup/runtime error')
@@ -195,25 +197,42 @@ class Driver:
             if got:return got
             self.dismiss_known();self.key('1')
         raise RuntimeError('no geoscape F5 after bounded known-popup dismissals')
+    def exact(self,frame,label,rect,big=False,required=True):
+        # All rects are stock source logical UI coordinates. Use exact original
+        # font masks at 2x, not a fuzzy OCR label or default first row.
+        with Image.open(frame) as source:
+            try: found=font_match(source,tuple(2*v for v in rect),self.bigfont if big else self.font,label)
+            except ValueError: found=False
+        if required: check(found,f'Exact stock font refused {label!r} in {frame.name}: {rect}')
+        if found: print('PASS_STOCK_FONT_ORACLE',label,frame.name,rect)
+        return found
+    def current_research(self,frame):
+        self.exact(frame,'CURRENT RESEARCH',(5,8,315,25),big=True)
+        self.exact(frame,'New Project',(8,176,156,192))
+        self.exact(frame,'OK',(164,176,312,192))
+    def offer_list(self,frame):
+        self.exact(frame,'NEW RESEARCH PROJECTS',(53,38,267,54))
+        self.exact(frame,'OK',(164,146,267,162))
     def project(self,topic,prior):
         label=LABELS[topic]
-        # Stock exact-source controls; label guard before each consequential click.
         self.require('BASES',(257,12,320,23),7);self.click(284,17)
         frame=self.frame('research-button-pixels');digest=research_pixel_oracle(frame);print('PASS_RESEARCH_RGB_ORACLE',digest);self.click(251,129)
-        self.require('CURRENT RESEARCH');self.require('NEW PROJECT',(8,176,156,192),7);self.click(80,184)
-        self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7)
-        # Read each candidate visible row individually: no fuzzy or first-row action.
-        frame=self.frame('research-offers');matches=[]
+        frame=self.frame('current-research');self.current_research(frame);self.click(80,184)
+        frame=self.frame('research-offers');self.offer_list(frame);matches=[]
+        # Source list is 198x88 from (53,54), one centered 190px column,
+        # exactly 8px stock small-font line pitch. Never guess or choose row 1.
         for y in range(54,142,8):
-            texts=self.ocr(frame,(53,y,251,y+8),7)
-            if any(label==t or t.startswith(label+' ') for t in texts):matches.append(y+4)
+            if self.exact(frame,label,(53,y,243,y+8),required=False):matches.append(y+4)
         check(len(matches)==1,f'expected exactly one matching offer {label!r}; detected {matches}')
-        self.click(153,matches[0]);self.require(label,(61,40,271,57),7);self.require('START PROJECT',(169,145,259,161),7)
+        self.click(153,matches[0]);frame=self.frame('research-allocation')
+        self.exact(frame,label,(61,40,271,57),big=True)
+        self.exact(frame,'Start project',(169,145,259,161))
+        self.exact(frame,'Increase',(85,100,195,117),big=True)
         for _ in range(4):self.click(201,107)
+        frame=self.frame('research-staffed');self.exact(frame,label,(61,40,271,57),big=True);self.exact(frame,'Start project',(169,145,259,161))
         self.click(215,153)
-        # New-list then research then base. Require actual observed screen each time.
-        self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7);self.click(215,154)
-        self.require('CURRENT RESEARCH');self.click(238,184)
+        frame=self.frame('research-list-return');self.offer_list(frame);self.click(215,154)
+        frame=self.frame('current-research-return');self.current_research(frame);self.click(238,184)
         frame=self.frame('base-return-pixels');base_label_oracle(frame);print('PASS_BASE_RETURN_MASKS');self.click(251,194)
         state,_=self.safe_snap('staffed-'+topic);assert_project(state,topic,prior);return state
     def advance(self,prior,topic=None):

@@ -60,7 +60,7 @@ class Guards(unittest.TestCase):
  @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
  def test_actual_research_pixel_oracle(self):
   root=Path(os.environ['RESEARCH_ORACLE_DIR'])
-  actual=root/'0002-guard.png'
+  actual=root/'0002-research-button-pixels.png'
   self.assertEqual(p.research_pixel_oracle(actual),p.RESEARCH_RGB_SHA)
   self.assertTrue(p.base_label_oracle(actual))
   with self.assertRaises(RuntimeError):p.base_label_oracle(root/'0001-guard.png')
@@ -76,4 +76,28 @@ class Guards(unittest.TestCase):
    with self.assertRaises(RuntimeError):p.research_pixel_oracle(neg)
    x=im.copy();old=x.getpixel((468,250));x.putpixel((468,250),(0,0,0) if old!=(0,0,0) else (255,255,255));x.save(neg)
    with self.assertRaises(RuntimeError):p.research_pixel_oracle(neg)
+ @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR') and os.environ.get('STOCK_FONT_DIR'),'actual stock font controls not supplied')
+ def test_actual_stock_font_controls(self):
+  from stock_font_label import read_font,match
+  root=Path(os.environ['RESEARCH_ORACLE_DIR']);folder=Path(os.environ['STOCK_FONT_DIR'])
+  small=read_font(folder);big=read_font(folder,big=True)
+  current=Image.open(root/'0004-guard.png').convert('RGB');base=Image.open(root/'0002-research-button-pixels.png');geo=Image.open(root/'0001-guard.png')
+  controls=[('CURRENT RESEARCH',(10,16,630,50),big),('New Project',(16,352,312,384),small),('OK',(328,352,624,384),small)]
+  for label,rect,font in controls:
+   self.assertTrue(match(current,rect,font,label))
+   self.assertFalse(match(current,rect,font,label+'x'))
+   for wrong in (base,geo):
+    try: result=match(wrong,rect,font,label)
+    except ValueError: result=False
+    self.assertFalse(result)
+  self.assertFalse(match(current,controls[1][1],small,'OK'))
+  self.assertFalse(match(current,controls[2][1],small,'New Project'))
+  self.assertFalse(match(current,controls[1][1],small,'NEW PROJECT'))
+  bad=current.copy();bad.putpixel((112,362),(0,0,0))
+  try: result=match(bad,controls[1][1],small,'New Project')
+  except ValueError: result=False
+  self.assertFalse(result)
+  with self.assertRaises(ValueError):match(current,controls[1][1],small,'New  Project')
+  self.assertTrue(match(base,(384,248,640,268),small,'Research'))
+  self.assertTrue(match(base,(384,378,640,398),small,'Geoscape'))
 if __name__=='__main__':unittest.main()
