@@ -1,0 +1,128 @@
+{
+  "scope": "supplemental exact retained tactical sustain capture 1s and 5s continuous windows vs immediate prior short loop, earlier 186ms gate remains failed; no listening/loop-wrap approval",
+  "artifact_sha256": "cb3f765b695af3286f21bb69f41daa7aee6a84506159c02b5997c7be6ba67348",
+  "prior_artifact_sha256": "7508b290fcba52383c95e881adcbbfcf5eebbe8b09b8e93418a7914de6d7e5a3",
+  "archive_sha256": "0e7695ad2ca64eed21731321d87f15ba9fe032394696d96ea8607069ba8901f0",
+  "short_archive_sha256": "242a07d851ca92c33512492770a824869f5a739f0521d96ea6c83c404f58e12f",
+  "stock_sha256": "d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038",
+  "prior_186ms_gate": "FAIL 3/10 margin, 9/10 development lags, drift 793800",
+  "1s": [
+    {
+      "offset": 749700,
+      "new": {
+        "match": 0.9999992325486409,
+        "lag": 812036
+      },
+      "short_loop": {
+        "match": 0.9998505286525424,
+        "lag": 282836
+      },
+      "margin": 0.00014870389609844548,
+      "development": true
+    },
+    {
+      "offset": 782775,
+      "new": {
+        "match": 0.9999993098034322,
+        "lag": 845111
+      },
+      "short_loop": {
+        "match": 0.8969623310057742,
+        "lag": 315912
+      },
+      "margin": 0.10303697879765805,
+      "development": true
+    },
+    {
+      "offset": 815850,
+      "new": {
+        "match": 0.9999991248743901,
+        "lag": 878186
+      },
+      "short_loop": {
+        "match": 0.9992940185440556,
+        "lag": 84386
+      },
+      "margin": 0.0007051063303344929,
+      "development": true
+    },
+    {
+      "offset": 848925,
+      "new": {
+        "match": 0.9999994013344403,
+        "lag": 911261
+      },
+      "short_loop": {
+        "match": 0.9998734915463727,
+        "lag": 117461
+      },
+      "margin": 0.0001259097880675908,
+      "development": true
+    },
+    {
+      "offset": 882000,
+      "new": {
+        "match": 0.9999987727134155,
+        "lag": 944336
+      },
+      "short_loop": {
+        "match": 0.8411533836325408,
+        "lag": 150534
+      },
+      "margin": 0.15884538908087475,
+      "development": true
+    },
+    {
+      "offset": 915075,
+      "new": {
+        "match": 0.9999994323370804,
+        "lag": 977411
+      },
+      "short_loop": {
+        "match": 0.9058929997757943,
+        "lag": 448211
+      },
+      "margin": 0.09410643256128615,
+      "development": true
+    }
+  ],
+  "5s": [
+    {
+      "offset": 749700,
+      "new": {
+        "match": 0.9999992203283944,
+        "lag": 812036
+      },
+      "short_loop": {
+        "match": 0.5506962352653049,
+        "lag": 281769
+      },
+      "margin": 0.4493029850630895,
+      "development": true
+    },
+    {
+      "offset": 859950,
+      "new": {
+        "match": 0.9999992187410752,
+        "lag": 922286
+      },
+      "short_loop": {
+        "match": 0.5620058762813247,
+        "lag": 393087
+      },
+      "margin": 0.4379933424597505,
+      "development": true
+    }
+  ],
+  "metrics": {
+    "one_second_min": 0.9999987727134155,
+    "one_second_margin_windows": 3,
+    "one_second_dev_windows": 6,
+    "five_second_min": 0.9999992187410752,
+    "five_second_margin_windows": 2,
+    "five_second_dev_windows": 2,
+    "lag_drift_samples": 0,
+    "mute_peak": 0.0,
+    "pass_development_contiguous": false
+  }
+}
