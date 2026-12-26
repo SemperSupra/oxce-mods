@@ -111,6 +111,24 @@ def research_pixel_oracle(frame):
     base_label_oracle(frame)
     return digest
 
+GEO_INK={(248,240,212),(232,224,196)}
+CONTACT_TITLE_RECT=(56,106,470,134)
+CONTACT_2_SHA='06bce95aecbe2838560b46be053defa98af15aadc2b5406f7bceb27e6dca3878'
+def contact2_modal(frame,small):
+    # Actual run 52005080014 artifact 17933612849, stock UfoDetectedState.
+    # An exact mask binds the observed CONTACT-2 title; it contains one
+    # foreground-colored pixel from the transparent map behind the native text.
+    # All four independent actual stock-font labels must be exact as well.
+    with Image.open(frame) as source:
+        if source.size!=(640,400):return False
+        im=source.convert('RGB')
+        digest=sha(bytes(int(c in GEO_INK) for c in im.crop(CONTACT_TITLE_RECT).getdata()))
+        if digest!=CONTACT_2_SHA:return False
+        for label,rect in [('Detected',(56,138,256,156)),('INTERCEPT',(56,236,456,260)),('CENTER ON CONTACT-TIME=5 Secs',(56,268,456,292)),('CANCEL',(56,300,456,324))]:
+            try:
+                if not font_match(im,rect,small,label,GEO_INK):return False
+            except ValueError:return False
+    return True
 def normalize(text): return ' '.join(re.findall(r'[A-Z0-9]+',text.upper()))
 class Driver:
     def __init__(self,args,label,seed):
@@ -177,22 +195,27 @@ class Driver:
         time.sleep(.5);raw=self.quick.read_bytes();self.quick.unlink();p=self.evidence/(label+'.sav');check(not p.exists(),'duplicate receipt name');p.write_bytes(raw)
         check(self.seed.read_bytes()==self.seed_bytes,'input slot mutated');state=read_state(raw);print('NATIVE_STATE',label,json.dumps(state,sort_keys=True));return state,raw
     def dismiss_known(self):
-        frame=self.frame('modal');texts=self.ocr(frame)
+        frame=self.frame('modal')
+        if contact2_modal(frame,self.font):
+            print('PASS_KNOWN_CONTACT_2_CANCEL',frame.name)
+            self.click(128,156);return
+        texts=self.ocr(frame)
         modals=(
-            ('THE PATTERN','OK',(48,158,156,176),(102,167)),
-            ('THE SILENT RELAY','OK',(48,158,156,176),(102,167)),
-            ('RESEARCH COMPLETED','OK',(64,146,144,162),(104,154)),
-            ('WE CAN NOW RESEARCH','OK',(80,149,240,163),(160,156)),
-            ('ITEMS ARRIVING','OK',(16,166,158,182),(87,174)),
-            ('FIRST RELAY READY FOR RESURVEY','CANCEL',(28,170,228,186),(128,178)),
-            ('SECOND SIGNAL DETECTED','CANCEL',(28,170,228,186),(128,178)),
-            ('CURRENT RESEARCH','OK',(164,176,312,192),(238,184)),
-            ('NEW RESEARCH PROJECTS','OK',(164,146,267,162),(215,154)),
+            ('THE PATTERN','OK',(48,158,156,176),(102,167),(42,23,278,55)),
+            ('THE SILENT RELAY','OK',(48,158,156,176),(102,167),(42,23,278,55)),
+            ('RESEARCH COMPLETED','OK',(64,146,144,162),(104,154),(45,70,275,87)),
+            ('RESEARCH NOW AVAILABLE','OK',(80,149,240,163),(160,156),(16,20,304,60)),
+            ('SUPPLIES ARRIVING','OK',(16,166,158,182),(87,174),(5,18,315,35)),
+            ('FIRST RELAY READY FOR RESURVEY','CANCEL',(28,170,228,186),(128,178),(5,48,251,80)),
+            ('SECOND SIGNAL DETECTED','CANCEL',(28,170,228,186),(128,178),(5,48,251,80)),
+            ('CURRENT RESEARCH','OK',(164,176,312,192),(238,184),(5,8,315,25)),
+            ('NEW RESEARCH PROJECTS','OK',(164,146,267,162),(215,154),(53,38,267,54)),
         )
-        for title,button,rect,pos in modals:
-            if any(title in t for t in texts):
+        for title,button,rect,pos,title_rect in modals:
+            title_read=self.ocr(frame,title_rect,6)
+            if any(title in t for t in title_read):
                 labels=(button,'Cancel') if button=='CANCEL' else (button,)
-                check(any(self.exact(frame,l,rect,required=False) for l in labels),f'modal button {button!r} not confirmed: {frame.name}')
+                check(any(self.exact(frame,l,rect,required=False,ink=palette) for l in labels for palette in (BASE_INK,GEO_INK)),f'modal button {button!r} not confirmed: {frame.name}')
                 if title=='THE PATTERN':self.brief_seen=True
                 self.click(*pos);return
         raise RuntimeError(f'unknown popup, preserving screen and refusing click: {frame.name} {texts}')
@@ -202,11 +225,11 @@ class Driver:
             if got:return got
             self.dismiss_known();self.key('1')
         raise RuntimeError('no geoscape F5 after bounded known-popup dismissals')
-    def exact(self,frame,label,rect,big=False,required=True):
+    def exact(self,frame,label,rect,big=False,required=True,ink=BASE_INK):
         # All rects are stock source logical UI coordinates. Use exact original
         # font masks at 2x, not a fuzzy OCR label or default first row.
         with Image.open(frame) as source:
-            try: found=font_match(source,tuple(2*v for v in rect),self.bigfont if big else self.font,label)
+            try: found=font_match(source,tuple(2*v for v in rect),self.bigfont if big else self.font,label,ink)
             except ValueError: found=False
         if required: check(found,f'Exact stock font refused {label!r} in {frame.name}: {rect}')
         if found: print('PASS_STOCK_FONT_ORACLE',label,frame.name,rect)

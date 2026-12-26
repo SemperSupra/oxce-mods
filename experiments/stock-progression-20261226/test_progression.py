@@ -103,16 +103,27 @@ class Guards(unittest.TestCase):
   offers=Image.open(root/'0004-research-offers.png')
   allocated=Image.open(root/'0005-research-allocation.png')
   staffed=Image.open(root/'0006-research-staffed.png')
-  occluded=Image.open(root/'0007-research-list-return.png')
+  returned=Image.open(root/'0007-research-list-return.png')
   row=(106,108,486,124); ok=(328,292,534,324); number=(122,160,542,194)
   self.assertTrue(match(offers,row,small,'Reference survey shell'))
   self.assertFalse(match(offers,row,small,'Examine relay sample'))
   self.assertFalse(match(offers,(106,124,486,140),small,'Reference survey shell'))
   self.assertTrue(match(offers,ok,small,'OK'))
-  self.assertFalse(match(occluded,ok,small,'OK'))  # actual cyan pointer obscures label
+  self.assertTrue(match(returned,ok,small,'OK'))  # native return after pointer park
   self.assertTrue(match(allocated,number,big,'Scientists Allocated>0'))
   self.assertFalse(match(allocated,number,big,'Scientists Allocated>4'))
   self.assertTrue(match(staffed,number,big,'Scientists Allocated>4'))
   self.assertFalse(match(staffed,number,big,'Scientists Allocated>0'))
+  actual=root/'0010-modal.png'
+  self.assertTrue(p.contact2_modal(actual,small))
+  for wrong in ('0001-guard.png','0003-current-research.png','0004-research-offers.png','0007-research-list-return.png'):
+   self.assertFalse(p.contact2_modal(root/wrong,small))
+  with tempfile.TemporaryDirectory() as work:
+   out=Path(work)/'negative.png';im=Image.open(actual).convert('RGB')
+   bad=im.copy();bad.putpixel((58,110),(0,0,0));bad.save(out)
+   self.assertFalse(p.contact2_modal(out,small))
+   bad=im.copy();bad.paste(bad.crop((56,236,456,260)),(56,300));bad.save(out)
+   self.assertFalse(p.contact2_modal(out,small))
+
 
 if __name__=='__main__':unittest.main()
