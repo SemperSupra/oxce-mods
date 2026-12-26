@@ -1,5 +1,5 @@
 """Public stock fresh terrain binding, sample identity and mute controls."""
-import hashlib, json, os, re, shutil, struct, time, wave
+import copy, hashlib, json, os, re, shutil, struct, time, wave
 from pathlib import Path
 from zipfile import ZipFile
 import numpy as np
@@ -83,7 +83,7 @@ def inspect_delta():
         require(yaml.safe_load(active)==expect,"unexpected fixture rule semantics")
         for p,t in [(ACTIVE,active),(UNBOUND,unbound)]:
             with ZipFile(p,"w") as out:
-                for n in new.infolist():out.writestr(n,t.encode() if n.filename==rule else new.read(n.filename))
+                for n in new.infolist():out.writestr(copy.copy(n),t.encode() if n.filename==rule else new.read(n.filename))
             with ZipFile(p) as out:
                 require(out.namelist()==new.namelist() and [n for n in out.namelist() if out.read(n)!=new.read(n)]==[rule],"fixture changed additional bytes")
         result["delta"]={"members":len(old.namelist()),"changed":diffs,"unchangedExistingBattleSamples":42,"newIndex":42,"candidateRuleUnchanged":True,"fixtureRule":rule,"fixtureTerrain":"SF_RELAY_AUX_AUDIO","fixtureOnly":True,"activeFixture":av.sha(ACTIVE),"unboundFixture":av.sha(UNBOUND),"ruleActiveHash":sha(active.encode()),"ruleUnboundHash":sha(unbound.encode()),"reference":sha(nxt[42]),"rms":rms,"peak":peak,"seam":float(abs(ref[0]-ref[-1]))}
