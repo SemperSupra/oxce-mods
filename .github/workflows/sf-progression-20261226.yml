@@ -1,3 +1,4 @@
+# Bounded retry: screenshot-derived exact BASES button crop only.
 name: Signal Frontier native recovered-sample progression
 on:
   push:

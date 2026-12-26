@@ -171,7 +171,7 @@ class Driver:
     def project(self,topic,prior):
         label=LABELS[topic]
         # Stock exact-source controls; label guard before each consequential click.
-        self.require('BASES',(255,8,320,25),7);self.click(284,17)
+        self.require('BASES',(257,12,320,23),7);self.click(284,17)
         self.require('RESEARCH',(190,119,319,136),7);self.click(251,129)
         self.require('CURRENT RESEARCH');self.require('NEW PROJECT',(8,176,156,192),7);self.click(80,184)
         self.require('NEW RESEARCH PROJECTS',(50,35,270,53),7)
