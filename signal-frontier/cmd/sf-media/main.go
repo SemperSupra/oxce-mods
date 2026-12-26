@@ -130,6 +130,7 @@ func outputs() map[string][]byte {
 		out[p] = b
 	}
 	out["SOUND/SAMPLE2.CAT"] = appendRelayAmbience(out["SOUND/SAMPLE2.CAT"])
+	out["SOUND/SAMPLE2.CAT"] = appendAuxEquipmentTone(out["SOUND/SAMPLE2.CAT"])
 	return out
 }
 func writeAll(root string, content map[string][]byte) (receipt, error) {
