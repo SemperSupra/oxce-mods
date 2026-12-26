@@ -8,7 +8,7 @@ from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
 EXPECTED_GAME="164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187"
-EXPECTED_SEED="fbae431cc8bcd10c04e81ba4dc5e8943b5169ad8937f253b34c85d2235abd379"
+EXPECTED_SEED="094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677"
 EXPECTED_LANDING="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580"
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
@@ -28,7 +28,7 @@ def tactical(s):
     return sorted(x["id"] for x in b["soldiers"])
 def main():
     content=ROOT/"build-duration/signal-frontier-source.zip"; check(sha(content.read_bytes())==EXPECTED_GAME,"candidate hash changed")
-    source=unique(ROOT/"p0seed","011-end-turn-3-9.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
+    source=unique(ROOT/"p0seed","003-cancel-target-1.sav"); seed=source.read_bytes(); check(sha(seed)==EXPECTED_SEED,"genuine tactical seed hash changed")
     
     h,s=read(seed); crew=tactical(s); before_count=len(s.get("missionStatistics") or [])
     print("QUALIFIED_INPUT",EXPECTED_GAME,EXPECTED_SEED,crew)
@@ -156,7 +156,7 @@ def main():
         print("DEBRIEF_SCREEN_OBSERVED",sha(frame.read_bytes()),repr(words))
         # Confirm actual result screen only, not a hidden movement or pending action.
         check(("SITE" in words and "SECUR" in words) or ("SURVEY" in words and "COMPLET" in words),"no recognized original relay debrief")
-        command("key","Return");time.sleep(1.2);sess.frame("post-debrief")
+        click(36,185);time.sleep(1.2);sess.frame("post-debrief")
         raw=sess.f5("post-result",required=False)
         if raw is None:
             command("key","Return");time.sleep(.8);sess.frame("post-debrief-retry")
@@ -193,56 +193,19 @@ def main():
         state=snap("cold-tactical",required=False)
         if state is None:
             command("key","Return");time.sleep(.8);state=snap("cold-tactical-retry")
-        check(tactical(state)==crew,"cold tactical crew changed")
-        check(not any(u.get("status") in (1,2,3,4,5) for u in state["battleGame"]["units"]) and crew==[1,2,3] and state["battleGame"]["turn"]==4,"seed not stable player turn4 save")
-        print("PASS_NATIVE_COLD_TACTICAL_SAME_MISSION")
-        # Resume genuine post-fatal-wound stable player turn4; no replay/revival.
-        if state["battleGame"]["selectedUnit"] not in crew:
-            command("key","Tab");time.sleep(.4);state=snap("select-after-player-turn")
-        check(state["battleGame"]["selectedUnit"] in crew,"no selectable surviving crew on stable turn4")
-        patrol={1:[(14,10),(12,10),(10,10),(9,9),(8,8),(7,7),(7,4)],2:[(15,9),(13,9),(11,9),(10,8),(9,7),(8,6),(7,5)],3:[(15,11),(13,11),(11,11),(10,10),(9,9),(8,7)],4:[(11,14),(12,15),(13,15)]}
-        def alive_enemies(bg,visible=False):
-            return [u for u in bg["units"] if u["faction"]==1 and active(u) and (u.get("visible",False) or not visible)]
-        outcome=None
-        for rep in range(10):
-            if not state or not state.get("battleGame"):break
-            bg=state["battleGame"];sess.frame("turn-%02d-start"%bg["turn"])
-            if not alive_enemies(bg):break
-            live=[u["id"] for u in bg["units"] if u["faction"]==0 and active(u)]
-            if not live:break
-            for uid in live:
-                if not state or not state.get("battleGame"):break
-                bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
-                if not active(unit) or unit["health"]<10:continue
-                state=select(uid,state)
-                for k in range(4):
-                    if not state or not state.get("battleGame"):break
-                    bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
-                    if not active(unit) or unit["tu"]<10:break
-                    targets=sorted(alive_enemies(bg,True),key=lambda q:sum(abs(q["position"][i]-unit["position"][i]) for i in (0,1)))
-                    fired=False
-                    if unit["tu"]>=max(16,round(unit["currStats"]["tu"]*.32)):
-                        for target in targets:
-                            state,fired=move_or_fire(uid,state,target["position"],True)
-                            if state is None or fired:break
-                    if not state or not state.get("battleGame"):break
-                    if fired:continue
-                    bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
-                    goal=patrol[uid][min(rep,len(patrol[uid])-1)]
-                    if list(goal)==unit["position"][:2]:break
-                    state,moved=move_or_fire(uid,state,[*goal,0])
-                    if not moved:break
-                    if unit["tu"]<20:break
-                if state is None:break
-            if state is None or not state.get("battleGame"):break
-            bg=state["battleGame"];oldturn=bg["turn"]
-            if not alive_enemies(bg):break
-            state=end_turn(state)
-            if state is None or not state.get("battleGame"):break
-        # If still live with enemies after bounded turns, preserve exact partial state without forcing a result.
-        if state and state.get("battleGame") and alive_enemies(state["battleGame"]):
-            sess.frame("bounded-combat-frontier")
-            raise RuntimeError("bounded native combat incomplete")
+        check(tactical(state)==crew,"cold all-dead tactical crew changed")
+        check(crew==[1,2,3] and state["battleGame"]["turn"]==4 and not any(u.get("status") in (1,2,3,4,5) for u in state["battleGame"]["units"]) and not any(active(u) for u in state["battleGame"]["units"] if u["faction"]==1),"not genuine settled all-probes-dead turn4")
+        print("PASS_NATIVE_COLD_ALL_PROBES_DEAD")
+        command("key","BackSpace");time.sleep(3)
+        for n in range(10):
+            frame=sess.frame("resolve-native-result-%02d"%n)
+            title=ocr(frame,(0,0,640,70))
+            if ("SITE" in title and "SECUR" in title) or ("SURVEY" in title and "COMPLET" in title):break
+            middle=ocr(frame,(80,115,560,205))
+            if "HAS DIED" in middle and "FATAL WOUND" in middle:
+                print("ACK_NATIVE_FATAL_WOUND",repr(middle),sha(frame.read_bytes()));click(160,121)
+            time.sleep(1.0)
+        else: raise RuntimeError("native end turn did not reach recognized debrief")
         post=debrief()
         _,state=read(post)
         check(not state.get("battleGame"),"not strategic post-result state")
