@@ -87,6 +87,7 @@ jobs:
               rec={"baseline":sha(old.read_bytes()),"candidate":sha(new.read_bytes()),"differences":[{"path":p,"old":sha(a.read(p)),"new":sha(b.read(p))} for p in diff]}
               (E/"archive-delta.json").write_text(json.dumps(rec,indent=2))
               assert rec["baseline"]=="c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70"
+              assert rec["candidate"]=="b25ca9cf5365a5cdf2d4a27ef9d52a3f56b63bcbf476bae52a14bf94bd0c366d"
               assert set(diff)=={rule,cat},diff
               oldc,newc=cues(a.read(cat)),cues(b.read(cat))
               assert len(oldc)==40 and len(newc)==41 and oldc==newc[:40]
@@ -224,7 +225,9 @@ jobs:
                   av.command("key","2");time.sleep(.8);av.capture(label+"-targeting")
                   rec["event"]=capture_audio(s,label+"-discharge",lambda:av.click(x,y))
                   av.capture(label+"-fired")
-                  av.command("key","Escape");time.sleep(.5)
+                  # Prior native screenshot showed the shot already exited targeting; Escape opened OPTIONS.
+                  # Preserve the shot state and invoke F5 directly from the battlescape.
+                  time.sleep(.5)
                   q=s.f5(label+"-after");rec["after"]=state(q)
                   a,b=rec["before"],rec["after"]
                   rec["action_pass"]=a["selected"]==b["selected"] and a["position"]==b["position"] and a["turn"]==b["turn"] and a["ammo"]==b["ammo"]+1 and a["tu"]>b["tu"]
@@ -263,9 +266,7 @@ jobs:
               cells=[result["arms"].get(k,{}) for k in ("candidate-active","candidate-muted","baseline-active")]
               qualified=all(c.get("pass") for c in cells) and all(c["before"]==cells[0]["before"] and c["after"]==cells[0]["after"] and c["target"]==cells[0]["target"] for c in cells)
               result["status"]="SURVEY_DISCHARGE_STOCK_PASS" if qualified else "SURVEY_DISCHARGE_NOT_QUALIFIED";save()
-              for label,vol in (("door-active",80),("door-muted",0)):
-                  door(label,vol)
-              result["doorStatus"]="EXISTING_DOOR_STOCK_PASS" if all(result["arms"].get(x,{}).get("pass") for x in ("door-active","door-muted")) else "NOT_QUALIFIED"
+              result["doorStatus"]="PRIOR_RUN_51981723239_ARTIFACT_17925371138_SAME_PACKAGE"
               need(qualified,"survey discharge differential gate failed")
           finally:save()
           PY
