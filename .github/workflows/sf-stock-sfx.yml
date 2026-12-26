@@ -1,0 +1,281 @@
+name: Signal Frontier isolated original tactical effects
+on:
+  push:
+    branches: [rdte/sf-sfx-native-20261226]
+    paths: ['.github/workflows/sf-stock-sfx.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact public baseline and candidate, guard event binding
+        run: |
+          set -euxo pipefail
+          git init -q
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git worktree add --detach "$RUNNER_TEMP/old-public" ed9bc611cec479bc4ba0489eed6d94116abde89c
+          git fetch -q --depth 1 https://github.com/SemperSupra/oxce-mods.git 92aaeb6ec14863a01df7df979df138dd3eff2900
+          git worktree add --detach "$RUNNER_TEMP/harness" 92aaeb6ec14863a01df7df979df138dd3eff2900
+          mkdir -p "$RUNNER_TEMP/av-evidence"
+          python3 - <<'PY'
+          import json,os,subprocess as sp, re, hashlib, difflib
+          from pathlib import Path
+          R=Path(os.environ["RUNNER_TEMP"]); E=R/"av-evidence"; E.mkdir(exist_ok=True)
+          root=Path("signal-frontier/user/mods/signal-frontier/Ruleset")
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          found={}
+          for p in root.glob("*.rul"):
+              s=p.read_text()
+              for item in ("STR_SF_SURVEY_TOOL","STR_SF_CELL"):
+                  m=list(re.finditer(r"(?m)^( +)- type: "+item+r"[ \t]*(?:#.*)?$",s))
+                  if not m: continue
+                  assert len(m)==1 and item not in found,(p,item)
+                  k=m[0]; indent=k.group(1)
+                  end=re.search(r"(?m)^(?:"+indent+r"- |[^ \t#\n])",s[k.end():])
+                  stop=k.end()+end.start() if end else len(s)
+                  block=s[k.start():stop]
+                  assert not re.search(r"(?m)^ +fireSound:",block),(item,block)
+                  found[item]=(p,s,k,block)
+          assert set(found)=={"STR_SF_SURVEY_TOOL","STR_SF_CELL"},list(found)
+          p,old,m,block=found["STR_SF_SURVEY_TOOL"]
+          assert "battleType:" in block,block
+          new=old[:m.end()]+"\n"+m.group(1)+"  fireSound: 40"+old[m.end():]
+          p.write_text(new)
+          (E/"rule-binding.patch").write_text("".join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),str(p),str(p))))
+          (E/"rule-binding.json").write_text(json.dumps({"path":str(p),"old":sha(old.encode()),"new":sha(new.encode()),"rule":"STR_SF_SURVEY_TOOL","fireSound":40,"ammoOverrideAbsent":True,"weaponBlock":block},indent=2))
+          names=sp.check_output(["git","diff","--name-only","ed9bc611cec479bc4ba0489eed6d94116abde89c","--","signal-frontier"]).decode().splitlines()
+          assert set(names)=={str(p),"signal-frontier/cmd/sf-media/sound_catalog.go","signal-frontier/cmd/sf-media/sound_catalog_test.go"},names
+          print("RULE_BINDING",p,sha(new.encode()),names)
+          PY
+      - name: Original deterministic cue tests and strict pipeline
+        run: |
+          set -euxo pipefail
+          cd signal-frontier
+          gofmt -d cmd/sf-media/sound_catalog.go cmd/sf-media/sound_catalog_test.go
+          GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS='' go test -v ./cmd/sf-media | tee "$RUNNER_TEMP/av-evidence/go-tests.txt"
+          python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build"
+          (cd "$RUNNER_TEMP/old-public/signal-frontier" && python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/baseline-build")
+          cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          python3 - <<'PY'
+          import json,os,hashlib,struct
+          from pathlib import Path
+          from zipfile import ZipFile
+          R=Path(os.environ["RUNNER_TEMP"]);E=R/"av-evidence"
+          old=R/"baseline-build/signal-frontier-source.zip"; new=R/"build/signal-frontier-source.zip"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          binding=json.loads((E/"rule-binding.json").read_text())
+          rule=binding["path"].replace("signal-frontier/","",1)
+          cat="data/SF_ORIGINAL/SOUND/SAMPLE2.CAT"
+          def cues(b):
+              n=struct.unpack_from("<I",b,0)[0]//8
+              ret=[]
+              for i in range(n):
+                  pos,l=struct.unpack_from("<II",b,8*i)
+                  assert b[pos]==0 and b[pos+1:pos+5]==b"RIFF"
+                  ret.append(b[pos+1:pos+1+l])
+              return ret
+          with ZipFile(old) as a, ZipFile(new) as b:
+              assert a.namelist()==b.namelist() and len(a.namelist())==135
+              diff=[p for p in a.namelist() if a.read(p)!=b.read(p)]
+              rec={"baseline":sha(old.read_bytes()),"candidate":sha(new.read_bytes()),"differences":[{"path":p,"old":sha(a.read(p)),"new":sha(b.read(p))} for p in diff]}
+              (E/"archive-delta.json").write_text(json.dumps(rec,indent=2))
+              assert rec["baseline"]=="c4bd4d9f42c1989690598b49201354baec9d44f27817ec26c03176da5128af70"
+              assert set(diff)=={rule,cat},diff
+              oldc,newc=cues(a.read(cat)),cues(b.read(cat))
+              assert len(oldc)==40 and len(newc)==41 and oldc==newc[:40]
+              (E/"survey-pulse-reference.wav").write_bytes(newc[40])
+              rec["preservedBattleCues"]=len(oldc);rec["newCueId"]=40;rec["newCueSha256"]=sha(newc[40])
+              (E/"archive-delta.json").write_text(json.dumps(rec,indent=2))
+              print("SFX_ARCHIVE",json.dumps(rec),flush=True)
+          PY
+      - name: Download original stock runtime
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 50930240185
+          name: stock-oxce-668880bb-runtime
+          path: ${{ runner.temp }}
+      - name: Download independently observed public tactical seed
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51449138586
+          name: score-state-tactical-1
+          path: ${{ runner.temp }}/prior-tactical
+      - name: Verify native runtime and prepare libraries
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          echo 'ef15d73635c50a2bbdd60a35acd813e09d88ff6f218bd02b7141a632018e626d  stock-runtime.tar.gz' | sha256sum -c
+          test "$(cat stock-engine-source-ref.txt)" = 668880bb756852f0734cfe92e438e400080a2f4d
+          tar -xzf stock-runtime.tar.gz
+          sha256sum -c stock-runtime.sha256
+          echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml python3-numpy pulseaudio pulseaudio-utils
+          ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+          ! grep -F 'not found' "$RUNNER_TEMP/av-evidence/runtime-ldd.txt"
+      - name: Real native tool discharge and door, music zero, volume controls
+        run: |
+          set -euxo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pulse-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+          pactl load-module module-null-sink sink_name=oxce_avqa rate=44100 channels=2
+          export PULSE_SINK=oxce_avqa
+          pactl set-default-sink oxce_avqa
+          pactl set-sink-volume oxce_avqa 100%
+          pactl set-sink-mute oxce_avqa 0
+          trap 'pulseaudio -k || true' EXIT
+          cat > "$RUNNER_TEMP/native_sfx.py" <<'PY'
+          import json,os,struct,time,wave,subprocess as sp,hashlib
+          from pathlib import Path
+          from zipfile import ZipFile
+          import numpy as np
+          import native_av_wall as av
+          import native_tactical_ab as ab
+          R,E=av.ROOT,av.EVIDENCE
+          OLD=R/"baseline-build/signal-frontier-source.zip"; NEW=R/"build/signal-frontier-source.zip"
+          seed=R/"prior-tactical/av-evidence/tactical-active-initial.sav"
+          assert av.sha(seed)=="7a90f54dea56dccfcbb5e037f7c6a0b92c83b21df7fb67b56e5812ee73052707"
+          result={"status":"NOT_QUALIFIED","stock":av.sha(av.STOCK),"seed":av.sha(seed),"candidate":av.sha(NEW),"baseline":av.sha(OLD),"arms":{}}
+          def save():
+              (E/"sfx-native-result.json").write_text(json.dumps(result,indent=2))
+              print("SFX_NATIVE",json.dumps(result),flush=True)
+          def need(x,msg): av.require(x,msg)
+          def profile(label,_volume,saved):
+              p,saves,argv=original_profile(label,0,saved)
+              cfg=p/"config/options.cfg"; content=cfg.read_text()
+              cfg.write_text(content.replace("  soundVolume: 0","  soundVolume: "+str(sound_volume)+"\n  uiVolume: 0"))
+              return p,saves,argv
+          original_profile=av.profile;av.profile=profile
+          def catrefs():
+              rec={}
+              with ZipFile(NEW) as z:
+                  b=z.read("data/SF_ORIGINAL/SOUND/SAMPLE2.CAT")
+              for i in range(41):
+                  p,n=struct.unpack_from("<II",b,8*i)
+                  w=b[p+1:p+1+n]
+                  need(w[:4]==b"RIFF","not WAV")
+                  rec[str(i)]=np.frombuffer(w[44:],dtype="<i2").astype(float)
+              return rec
+          refs=catrefs()
+          def peakcorr(raw,ref):
+              ref=ref-ref.mean(); n=len(ref); m=len(raw)
+              need(m>=n,"capture shorter than reference")
+              N=1 << (m+n-2).bit_length()
+              x=np.fft.irfft(np.fft.rfft(raw,N)*np.fft.rfft(ref[::-1],N),N)[n-1:m]
+              c=np.r_[0,np.cumsum(raw)];d=np.r_[0,np.cumsum(raw**2)]
+              ss=c[n:]-c[:-n];energy=d[n:]-d[:-n]-ss*ss/n
+              ok=energy>n*15**2
+              if not np.any(ok):return 0.
+              return float(np.max(x[ok]/np.sqrt(energy[ok]*np.sum(ref**2))))
+          def capture_audio(s,label,action=None):
+              raw=E/(label+".pcm")
+              with raw.open("wb") as file:
+                  proc=sp.Popen(["parec","--device=oxce_avqa.monitor","--raw","--format=s16le","--rate=22050","--channels=1"],stdout=file)
+                  try:
+                      time.sleep(.8);s.healthy()
+                      if action:action()
+                      time.sleep(2.5);s.healthy()
+                  finally:proc.terminate();proc.wait(timeout=5)
+              b=raw.read_bytes();need(len(b)%2==0 and len(b)>=22050*2*2,"short capture")
+              with wave.open(str(E/(label+".wav")),"wb") as w:
+                  w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(b)
+              x=np.frombuffer(b,dtype="<i2").astype(float)
+              return {"sha256":av.sha(raw),"samples":len(x),"peak":float(np.max(np.abs(x))),"above32":int(np.sum(np.abs(x)>32)),"clipped":int(np.sum(np.abs(x)>=32767)),"matches":{k:peakcorr(x,v) for k,v in refs.items()}}
+          def state(b):
+              s=ab.stats(b); unit=ab.selected(b)
+              weap=[i for i in b["items"] if i.get("owner")==unit["id"] and i["type"]=="STR_SF_SURVEY_TOOL" and i.get("inventoryslot")=="STR_RIGHT_HAND"]
+              need(len(weap)==1,"no selected survey tool")
+              ammo=[i for i in b["items"] if i["id"]==weap[0]["ammoItem"]]
+              need(len(ammo)==1,"no loaded cell")
+              return {"selected":unit["id"],"position":list(ab.pos(unit)),"tu":unit["tu"],"turn":b["turn"],"ammo":ammo[0]["ammoqty"],"weapon":weap[0]["id"]}
+          def choose_target(b):
+              a=ab.pos(ab.selected(b)); t=ab.tile_map(b)
+              occ={ab.pos(u) for u in b["units"]}
+              for c in ab.adjacent(a):
+                  if ab.empty(t,c,occ) and ab.edge(t,a,c)[0]<0:return c
+              raise RuntimeError("no open adjacent test tile")
+          def discharge(label,pack,vol):
+              global sound_volume
+              sound_volume=vol
+              rec={};result["arms"][label]=rec
+              s=ab.Session(label,pack,0,seed)
+              try:
+                  s.start(saved=True);b=s.f5(label+"-before")
+                  rec["before"]=state(b);save()
+                  ab.av.command("key","Home");time.sleep(.4)
+                  target=choose_target(b);a=ab.pos(ab.selected(b));x,y=ab.project(a,target)
+                  need(ab.inverse(a,x,y)==tuple(target),"target projection mismatch")
+                  rec["target"]=list(target);rec["screen"]=[x,y]
+                  rec["idle"]=capture_audio(s,label+"-idle")
+                  av.command("key","e");time.sleep(.8);av.capture(label+"-action-menu")
+                  av.command("key","2");time.sleep(.8);av.capture(label+"-targeting")
+                  rec["event"]=capture_audio(s,label+"-discharge",lambda:av.click(x,y))
+                  av.capture(label+"-fired")
+                  av.command("key","Escape");time.sleep(.5)
+                  q=s.f5(label+"-after");rec["after"]=state(q)
+                  a,b=rec["before"],rec["after"]
+                  rec["action_pass"]=a["selected"]==b["selected"] and a["position"]==b["position"] and a["turn"]==b["turn"] and a["ammo"]==b["ammo"]+1 and a["tu"]>b["tu"]
+                  m=rec["event"]["matches"]
+                  rec["identity"]=m["40"]; rec["competitorMax"]=max(float(v) for k,v in m.items() if k!="40")
+                  rec["pcm_pass"]=rec["idle"]["peak"]==0 and rec["event"]["clipped"]==0 and ((rec["event"]["peak"]>100 and m["40"]>.82 and m["40"]>rec["competitorMax"]+.1) if label=="candidate-active" else (rec["event"]["peak"]==0 if vol==0 else m["40"]<.4))
+                  rec["pass"]=rec["action_pass"] and rec["pcm_pass"];save()
+              except Exception as e:
+                  rec["error"]=str(e);av.capture(label+"-failure");save()
+              finally:s.stop()
+          def door(label,vol):
+              global sound_volume
+              sound_volume=vol
+              rec={};result["arms"][label]=rec
+              s=ab.Session(label,NEW,0,seed)
+              try:
+                  s.start(saved=True); b=s.f5(label+"-start")
+                  path,target=ab.plan_door(b)
+                  for i,c in enumerate(path[1:]):b,_=ab.ordinary(s,b,c,label+"-approach-"+str(i))
+                  a=ab.pos(ab.selected(b));rec["before"]=ab.stats(b);rec["target"]=list(target);rec["edgeBefore"]=ab.edge(ab.tile_map(b),a,target)
+                  av.command("key","Home");time.sleep(.4)
+                  x,y=ab.project(a,target);need(ab.inverse(a,x,y)==tuple(target),"door projection mismatch")
+                  rec["event"]=capture_audio(s,label+"-cross",lambda:av.click(x,y))
+                  av.capture(label+"-crossed");q=s.f5(label+"-after");rec["after"]=ab.stats(q);rec["edgeAfter"]=ab.edge(ab.tile_map(q),a,target)
+                  rec["action_pass"]=ab.pos(ab.selected(q))==tuple(target) and rec["after"]["tu"]<rec["before"]["tu"] and rec["edgeBefore"]!=rec["edgeAfter"]
+                  matches=rec["event"]["matches"]
+                  rec["doorCueBest"]=max(matches["3"],matches["20"])
+                  rec["pcm_pass"]=rec["event"]["clipped"]==0 and (rec["doorCueBest"]>.80 if vol else rec["event"]["peak"]==0)
+                  rec["pass"]=rec["action_pass"] and rec["pcm_pass"];save()
+              except Exception as e:
+                  rec["error"]=str(e);av.capture(label+"-failure");save()
+              finally:s.stop()
+          try:
+              for label,pack,vol in (("candidate-active",NEW,80),("candidate-muted",NEW,0),("baseline-active",OLD,80)):
+                  discharge(label,pack,vol)
+              cells=[result["arms"].get(k,{}) for k in ("candidate-active","candidate-muted","baseline-active")]
+              qualified=all(c.get("pass") for c in cells) and all(c["before"]==cells[0]["before"] and c["after"]==cells[0]["after"] and c["target"]==cells[0]["target"] for c in cells)
+              result["status"]="SURVEY_DISCHARGE_STOCK_PASS" if qualified else "SURVEY_DISCHARGE_NOT_QUALIFIED";save()
+              for label,vol in (("door-active",80),("door-muted",0)):
+                  door(label,vol)
+              result["doorStatus"]="EXISTING_DOOR_STOCK_PASS" if all(result["arms"].get(x,{}).get("pass") for x in ("door-active","door-muted")) else "NOT_QUALIFIED"
+              need(qualified,"survey discharge differential gate failed")
+          finally:save()
+          PY
+          PYTHONPATH="$RUNNER_TEMP/harness/experiments/stock-campaign:$RUNNER_TEMP/harness/experiments/stock-starters" timeout -k 5s 430s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "$RUNNER_TEMP/native_sfx.py"
+      - name: Retain partial and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: sfx-native-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/av-evidence
+            ${{ runner.temp }}/build/logs
+            ${{ runner.temp }}/baseline-build/logs
+          retention-days: 7
