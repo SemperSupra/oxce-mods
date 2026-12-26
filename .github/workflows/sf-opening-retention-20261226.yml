@@ -1,4 +1,4 @@
-name: Signal Frontier stock default intro and retained opening qualification
+name: Signal Frontier stock opening cold-load and tactical transport continuation
 on:
   push:
     branches: [rdte/sf-opening-retention-20261226]
@@ -90,6 +90,14 @@ jobs:
           run-id: 50930240185
           name: stock-oxce-668880bb-runtime
           path: ${{ runner.temp }}
+      - name: Download genuine retained default-opening save
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 51946036993
+          name: default-intro-opening-duration
+          path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -100,7 +108,7 @@ jobs:
           sha256sum -c stock-runtime.sha256
           echo 'd39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038  oxce-build/bin/openxcom' | sha256sum -c
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
-          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml tesseract-ocr
           ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
           ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
       - name: Verify existing comparator then run native opening
@@ -108,12 +116,12 @@ jobs:
           set -euxo pipefail
           export PYTHONPATH=experiments/stock-starters:experiments/stock-campaign
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-campaign -p 'test_*.py'
-          timeout -k 10s 600s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/opening_retention_20261226.py
+          timeout -k 10s 600s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-campaign/opening_transport_20261226.py
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: default-intro-opening-${{ matrix.cell }}
+          name: opening-transport-cold-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/campaign-opening/*.png
