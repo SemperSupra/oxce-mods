@@ -1,6 +1,8 @@
 # Admitted tactical terrain, mapScript, and alienDeployment bindings for Signal Frontier.
 terrains:
   - name: SF_RELAY
+    ambience: 41
+    ambientVolume: 0.65
     mapDataSets: [SFROOM]
     mapBlocks:
       - name: SF_ROOM10
