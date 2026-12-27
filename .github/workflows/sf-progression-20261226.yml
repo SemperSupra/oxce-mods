@@ -1,5 +1,5 @@
-# Bounded continuation: exact last paced relay save; passive popup settling and no unknown input.
-name: Signal Frontier native recovered-sample progression
+# Bounded A3 continuation: exact cold relay completion; visual brief and two sites.
+name: Signal Frontier native followup gate
 on:
   push:
     branches: [rdte/sf-progression-20261226]
@@ -18,48 +18,10 @@ jobs:
         cell: [duration]
     env:
       CELL: ${{ matrix.cell }}
-      VICTORY_RUN_ID: 51984451756
-      VICTORY_ARTIFACT: opening-victory-result-ack-duration
-      VICTORY_ARTIFACT_ID: 17926146769
-      VICTORY_ARTIFACT_SHA: 207444658ea4e10764a63ff905729875157edefa1df109a78af589db3e73f251
-      SEED_SHA: 0d674e3762fafe20e93b3dc4ff0612366fd9a4888f655ee0df971066893ab1c7
-      PRE_RUN_ID: 51983916025
-      PRE_ARTIFACT: opening-victory-turn4-duration
-      PRE_ARTIFACT_ID: 17925744418
-      PRE_ARTIFACT_SHA: eadfbe6dac9b816f3775c870c184f5ec4c4836061064401290abcb0bf3882a6a
-      PRE_SHA: 094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677
-      CHECKPOINT_RUN_ID: 52005626008
-      CHECKPOINT_ARTIFACT_ID: 17934785881
-      CHECKPOINT_ARTIFACT: progression-native-recovered-sample
-      CHECKPOINT_ARTIFACT_SHA: 32c5d3577e41406e649b9bff096674627b860fa38041a784f00b3ebed02a3f05
-      CHECKPOINT_SAVE_SHA: b25947cd37bb09a3a8fb1c89336941c264e46f73bb18369d76044dec8bcfd268
-      MAP_RUN_ID: 52027167080
-      MAP_ARTIFACT_ID: 17943275919
-      MAP_ARTIFACT: progression-native-signal-anomaly-cancel
-      MAP_ARTIFACT_SHA: 8d5b849511011d85f1747e3830e1b599d457c7efb7d34f20bde33cca7e3c1d95
-      MAP_SCREEN_SHA: ba54fa0abdd04792a58407a0a3cdf4604eecb74b814d71490a77dd3b0610bd2b
-      COMPLETION_SCREEN_SHA: 9801baf7f1a003fce14961ea7dc270ff0a121bffd20cf6a4b0eb829af8b34eab
-      AVAILABLE_SCREEN_SHA: 2874b33f79b6eaabcb0660bdc08a7775ae6dd442e5bf807ee683395919e4f6f2
-      FIELD_SAVE_SHA: 84fee962420bd0f1355317ca545922796b9aed3716a40af2119fc25dd4a4d140
-      FIELD_RECEIPT_SHA: ca75c8d9d7ebbda8482eb41a2bc74e77288d1558b326947f5e5bd97fbb3c9f91
-      PARTIAL_RUN_ID: 52027780254
-      PARTIAL_ARTIFACT_ID: 17941789854
-      PARTIAL_ARTIFACT: progression-native-field-evidence
-      PARTIAL_ARTIFACT_SHA: 75f427955095cb6d75566d00333b171b34e25b50821d7b1d45d16edaf270ad7f
-      PARTIAL_INPUT_SHA: 9d254c4f3e1680ecff999fd8e951409635adc04438e3a833b90c8e7ba94800f8
-      PARTIAL_STAFFED_SHA: 30de2ecbff619550edd9bdef7d3dc707d81df34394e223abf1c91060d5e1442c
-      PARTIAL_COMPLETE_SHA: e73fc723229ab559b142e89fcf088f38e2f42d5cdf372d340a98c8e96d368e4c
-      RELAY_RUN_ID: 52028220096
-      RELAY_ARTIFACT_ID: 17943760470
-      RELAY_ARTIFACT: progression-native-field-persistence
-      RELAY_ARTIFACT_SHA: fdcef4b61cd148653c4ee37eb1eece96204e2ca7054685f3602d4ed13840e446
-      RELAY_SAVE_SHA: 748fe3c2163feca0ab1b8ac8cd3248379ca01b2809b9f7e3bf70d4068434cc73
-      RELAY_RECEIPT_SHA: 6a021d30a3c45ee38c7a0702b5f858106987f0f66c286a3c7c40f19006d49c57
-      RELAY_PARTIAL_RUN_ID: 52028711968
-      RELAY_PARTIAL_ARTIFACT_ID: 17943241938
-      RELAY_PARTIAL_ARTIFACT: progression-native-relay-research
-      RELAY_PARTIAL_ARTIFACT_SHA: 482ba7fb88a338e1e3ad7769e35784c7cf0802019209dc79114993fd0d85429d
-      RELAY_PARTIAL_SHA: 57d085fb2f767825d66e008779c9ab6b7e09d0ba334510bcbb7040d446be9aee
+      PARENT_RUN_ID: 52029351587
+      PARENT_ARTIFACT_ID: 17943872173
+      PARENT_ARTIFACT: progression-native-relay-resume
+      PARENT_ARTIFACT_SHA: 0c03a48a7e17b11e19c582805b52e6ab7fa24948eaacb3b6a263cf9a59be49a3
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -133,79 +95,23 @@ jobs:
           run-id: 50930240185
           name: stock-oxce-668880bb-runtime
           path: ${{ runner.temp }}
-      - name: Confirm supplied actual public artifact identifiers (refuse placeholders)
+      - name: Confirm actual successful owning run and exact native artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          python3 - <<'PYVERIFY'
-          import os,re
-          for k in ('VICTORY_RUN_ID','VICTORY_ARTIFACT_ID','PRE_RUN_ID','PRE_ARTIFACT_ID'):
-              if not re.fullmatch(r'[0-9]+',os.environ[k]): raise RuntimeError(k+' not set to verified public handle')
-          for k in ('VICTORY_ARTIFACT_SHA','SEED_SHA','PRE_ARTIFACT_SHA','PRE_SHA','MAP_ARTIFACT_SHA','MAP_SCREEN_SHA','COMPLETION_SCREEN_SHA','AVAILABLE_SCREEN_SHA','FIELD_SAVE_SHA','FIELD_RECEIPT_SHA','PARTIAL_ARTIFACT_SHA','PARTIAL_INPUT_SHA','PARTIAL_STAFFED_SHA','PARTIAL_COMPLETE_SHA','RELAY_ARTIFACT_SHA','RELAY_SAVE_SHA','RELAY_RECEIPT_SHA','RELAY_PARTIAL_ARTIFACT_SHA','RELAY_PARTIAL_SHA'):
-              if not re.fullmatch(r'[0-9a-f]{64}',os.environ[k]): raise RuntimeError(k+' not set to verified sha256')
-          PYVERIFY
-          for stamp in VICTORY PRE CHECKPOINT MAP PARTIAL RELAY RELAY_PARTIAL; do
-            id_var="${stamp}_ARTIFACT_ID"; sha_var="${stamp}_ARTIFACT_SHA"; run_var="${stamp}_RUN_ID"; name_var="${stamp}_ARTIFACT"
-            gh api "repos/SemperSupra/oxce-mods/actions/artifacts/${!id_var}" > "$RUNNER_TEMP/$stamp-artifact.json"
-            jq -e --arg sha "sha256:${!sha_var}" --arg id "${!run_var}" --arg name "${!name_var}" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/$stamp-artifact.json"
-          done
-      - name: Download genuine verified post-victory public artifact
+          gh api "repos/SemperSupra/oxce-mods/actions/runs/$PARENT_RUN_ID" > "$RUNNER_TEMP/parent-run.json"
+          jq -e '.head_sha=="96e3db27df45dd10ff0bccbd94a1eca73fb583f8" and .conclusion=="success"' "$RUNNER_TEMP/parent-run.json"
+          gh api "repos/SemperSupra/oxce-mods/actions/artifacts/$PARENT_ARTIFACT_ID" > "$RUNNER_TEMP/parent-artifact.json"
+          jq -e --arg sha "sha256:$PARENT_ARTIFACT_SHA" --arg id "$PARENT_RUN_ID" --arg name "$PARENT_ARTIFACT" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/parent-artifact.json"
+      - name: Download exact native relay cold completion and receipt
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
-          run-id: ${{ env.VICTORY_RUN_ID }}
-          name: ${{ env.VICTORY_ARTIFACT }}
-          path: ${{ runner.temp }}/victory
-      - name: Download genuine verified pre-battle public artifact
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.PRE_RUN_ID }}
-          name: ${{ env.PRE_ARTIFACT }}
-          path: ${{ runner.temp }}/pre-battle
-      - name: Download exact native staffed checkpoint and anomaly-screen evidence
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.CHECKPOINT_RUN_ID }}
-          name: ${{ env.CHECKPOINT_ARTIFACT }}
-          path: ${{ runner.temp }}/checkpoint
-      - name: Download exact qualified shell cold save, receipt and stock dialog references
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.MAP_RUN_ID }}
-          name: ${{ env.MAP_ARTIFACT }}
-          path: ${{ runner.temp }}/map-oracle
-      - name: Download exact partial native field completion and staffed save
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.PARTIAL_RUN_ID }}
-          name: ${{ env.PARTIAL_ARTIFACT }}
-          path: ${{ runner.temp }}/field-partial
-      - name: Download exact native field-persistence cold save and receipt
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.RELAY_RUN_ID }}
-          name: ${{ env.RELAY_ARTIFACT }}
-          path: ${{ runner.temp }}/relay-seed
-      - name: Download exact paced relay partial sequence and last native F5
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          github-token: ${{ github.token }}
-          repository: SemperSupra/oxce-mods
-          run-id: ${{ env.RELAY_PARTIAL_RUN_ID }}
-          name: ${{ env.RELAY_PARTIAL_ARTIFACT }}
-          path: ${{ runner.temp }}/relay-partial
+          run-id: ${{ env.PARENT_RUN_ID }}
+          name: ${{ env.PARENT_ARTIFACT }}
+          path: ${{ runner.temp }}/parent
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -219,83 +125,30 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml tesseract-ocr
           ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
           ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
-      - name: Resume final paced relay save and passively settle popup before exact guard
+      - name: Observe and preserve exact native brief and followup sites
         run: |
           set -euxo pipefail
-          echo "164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
-          export RESEARCH_ORACLE_DIR="$RUNNER_TEMP/checkpoint/progression-observer/progression/evidence"
-          export STOCK_FONT_DIR="$RUNNER_TEMP/oxce-src/bin/common/Language"
-          export MAP_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/cold-reopen-completed/evidence/0001-cold-reload-loaded.png"
-          export MAP_SCREEN_SHA="$MAP_SCREEN_SHA"
-          export COMPLETION_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0005-after-signal-cancel.png"
-          export COMPLETION_SCREEN_SHA="$COMPLETION_SCREEN_SHA"
-          export AVAILABLE_SCREEN_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/signal-anomaly-cancel/evidence/0006-after-research-completed-ok.png"
-          export AVAILABLE_SCREEN_SHA="$AVAILABLE_SCREEN_SHA"
-          export FIELD_SAVE_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/cold-reopen-completed/evidence/cold-reload-completed-save.sav"
-          export FIELD_RECEIPT_REFERENCE="$RUNNER_TEMP/map-oracle/progression-cancel-observer/checkpoint-cancel-result.json"
-          test "$(sha256sum "$FIELD_SAVE_REFERENCE" | cut -d' ' -f1)" = "$FIELD_SAVE_SHA"
-          test "$(sha256sum "$FIELD_RECEIPT_REFERENCE" | cut -d' ' -f1)" = "$FIELD_RECEIPT_SHA"
-          export FIELD_PARTIAL_DIR="$RUNNER_TEMP/field-partial/progression-cancel-observer/field-evidence/evidence"
-          test "$(sha256sum "$FIELD_PARTIAL_DIR/field-cold-input.sav" | cut -d' ' -f1)" = "$PARTIAL_INPUT_SHA"
-          test "$(sha256sum "$FIELD_PARTIAL_DIR/staffed-STR_SF_FIELD_EVIDENCE.sav" | cut -d' ' -f1)" = "$PARTIAL_STAFFED_SHA"
-          test "$(sha256sum "$FIELD_PARTIAL_DIR/field-evidence-advance-1.sav" | cut -d' ' -f1)" = "$PARTIAL_COMPLETE_SHA"
-          export RELAY_SAVE_REFERENCE="$RUNNER_TEMP/relay-seed/progression-cancel-observer/field-partial-cold-reopen/evidence/field-cold-persistence-save.sav"
-          export RELAY_RECEIPT_REFERENCE="$RUNNER_TEMP/relay-seed/progression-cancel-observer/field-persistence-result.json"
-          test "$(sha256sum "$RELAY_SAVE_REFERENCE" | cut -d' ' -f1)" = "$RELAY_SAVE_SHA"
-          test "$(sha256sum "$RELAY_RECEIPT_REFERENCE" | cut -d' ' -f1)" = "$RELAY_RECEIPT_SHA"
-          export RELAY_PARTIAL_DIR="$RUNNER_TEMP/relay-partial/progression-cancel-observer/relay-research/evidence"
-          test "$(sha256sum "$RELAY_PARTIAL_DIR/relay-research-advance-34.sav" | cut -d' ' -f1)" = "$RELAY_PARTIAL_SHA"
-          test -f "$RESEARCH_ORACLE_DIR/0001-guard.png" && test -f "$RESEARCH_ORACLE_DIR/0002-research-button-pixels.png" && test -f "$RESEARCH_ORACLE_DIR/0003-current-research.png" && test -f "$RESEARCH_ORACLE_DIR/0011-modal.png"
-          test "$(sha256sum "$RESEARCH_ORACLE_DIR/staffed-STR_SF_SURVEY_SHELL-0.sav" | cut -d' ' -f1)" = "$CHECKPOINT_SAVE_SHA"
-          test "$(sha256sum "$MAP_SCREEN_REFERENCE" | cut -d' ' -f1)" = "$MAP_SCREEN_SHA"
-          test "$(sha256sum "$COMPLETION_SCREEN_REFERENCE" | cut -d' ' -f1)" = "$COMPLETION_SCREEN_SHA"
-          test "$(sha256sum "$AVAILABLE_SCREEN_REFERENCE" | cut -d' ' -f1)" = "$AVAILABLE_SCREEN_SHA"
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
-          /usr/bin/python3 -B - <<'PYSEED'
-          import hashlib,json,os,shutil,sys
-          from pathlib import Path
-          sys.path.insert(0,'experiments/stock-progression-20261226')
-          from progression import read_state,validate_seed
-          r=Path(os.environ['RUNNER_TEMP'])
-          def select(folder,expected,target):
-              files=[p for p in (r/folder).rglob('*') if p.is_file() and p.suffix in ('.sav','.asav') and hashlib.sha256(p.read_bytes()).hexdigest()==expected]
-              if not files:raise RuntimeError('exact admitted native save bytes not found: '+folder)
-              source=sorted(files)[0];print('ACTUAL_ARTIFACT_SAVE',folder,source.relative_to(r),expected,len(files));shutil.copyfile(source,r/target)
-              return read_state((r/target).read_bytes())
-          pre=select('pre-battle',os.environ['PRE_SHA'],'pre-battle.sav');post=select('victory',os.environ['SEED_SHA'],'post-victory.sav');validate_seed(pre,post)
-          # This receipt asserts only readback of already-admitted native saves,
-          # not an independently witnessed victory or newly fabricated state.
-          doc={'status':'NATIVE_VICTORY','deployment':'STR_SF_RELAY','pre_battle_sha256':pre['sha'],'post_victory_sha256':post['sha'],'run_url':'https://github.com/SemperSupra/oxce-mods/actions/runs/'+os.environ['VICTORY_RUN_ID']}
-          (r/'admitted-victory.json').write_text(json.dumps(doc,indent=2)); print(json.dumps(doc))
-          PYSEED
-          timeout -k 10s 720s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-progression-20261226/progression.py \
-            --engine "$RUNNER_TEMP/oxce-build/bin/openxcom" --engine-sha d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038 \
-            --engine-data "$RUNNER_TEMP/oxce-src/bin" --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" --game-sha 164e0f1a22df57b39e4e6163629887dbbdf2fdc109ada91d7e0d4abca6110187 \
-            --seed "$RUNNER_TEMP/post-victory.sav" --seed-sha "$SEED_SHA" --pre-battle "$RUNNER_TEMP/pre-battle.sav" --pre-battle-sha "$PRE_SHA" --victory-receipt "$RUNNER_TEMP/admitted-victory.json" \
-            --checkpoint "$RESEARCH_ORACLE_DIR/staffed-STR_SF_SURVEY_SHELL-0.sav" --checkpoint-sha "$CHECKPOINT_SAVE_SHA" --checkpoint-receipt "$RUNNER_TEMP/checkpoint/admitted-victory.json" \
-            --map-reference "$MAP_SCREEN_REFERENCE" --map-reference-sha "$MAP_SCREEN_SHA" \
-            --completion-reference "$COMPLETION_SCREEN_REFERENCE" --completion-reference-sha "$COMPLETION_SCREEN_SHA" \
-            --available-reference "$AVAILABLE_SCREEN_REFERENCE" --available-reference-sha "$AVAILABLE_SCREEN_SHA" \
-            --field-seed "$FIELD_SAVE_REFERENCE" --field-sha "$FIELD_SAVE_SHA" --field-receipt "$FIELD_RECEIPT_REFERENCE" --field-receipt-sha "$FIELD_RECEIPT_SHA" \
-            --field-partial-input "$FIELD_PARTIAL_DIR/field-cold-input.sav" --field-partial-input-sha "$PARTIAL_INPUT_SHA" \
-            --field-partial-staffed "$FIELD_PARTIAL_DIR/staffed-STR_SF_FIELD_EVIDENCE.sav" --field-partial-staffed-sha "$PARTIAL_STAFFED_SHA" \
-            --field-partial-complete "$FIELD_PARTIAL_DIR/field-evidence-advance-1.sav" --field-partial-complete-sha "$PARTIAL_COMPLETE_SHA" \
-            --relay-seed "$RELAY_SAVE_REFERENCE" --relay-sha "$RELAY_SAVE_SHA" --relay-receipt "$RELAY_RECEIPT_REFERENCE" --relay-receipt-sha "$RELAY_RECEIPT_SHA" \
-            --relay-partial-dir "$RELAY_PARTIAL_DIR" --relay-partial-sha "$RELAY_PARTIAL_SHA" \
-            --out "$RUNNER_TEMP/progression-cancel-observer"
+          R="$RUNNER_TEMP/parent/progression-cancel-observer"
+          timeout -k 10s 420s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-progression-20261226/followup.py \
+            --engine "$RUNNER_TEMP/oxce-build/bin/openxcom" --engine-data "$RUNNER_TEMP/oxce-src/bin" \
+            --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" \
+            --seed "$R/relay-cold-reopen/evidence/relay-cold-reload-save.sav" \
+            --completion "$R/relay-research/evidence/relay-research-advance-1.sav" \
+            --receipt "$R/relay-result.json" \
+            --map-reference "$R/relay-cold-reopen/evidence/0001-checkpoint-loaded.png" \
+            --out "$RUNNER_TEMP/followup"
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: progression-native-relay-resume
+          name: progression-native-brief-sites
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
-            ${{ runner.temp }}/progression-cancel-observer/*/evidence
-            ${{ runner.temp }}/progression-cancel-observer/relay-result.json
-            ${{ runner.temp }}/admitted-victory.json
-            ${{ runner.temp }}/VICTORY-artifact.json
-            ${{ runner.temp }}/PRE-artifact.json
+            ${{ runner.temp }}/followup/*/evidence
+            ${{ runner.temp }}/followup/followup-result.json
+            ${{ runner.temp }}/parent-run.json
+            ${{ runner.temp }}/parent-artifact.json
           retention-days: 7
           if-no-files-found: warn
-
