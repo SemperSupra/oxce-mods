@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,datetime as dt,json,subprocess as sp,time,yaml
 from PIL import Image
-from progression import Driver,read_state,check,sha,SHELL,BASE_INK,RESEARCH_INK,research_pixel_oracle,base_label_oracle,contact2_modal,signal_anomaly_modal,assert_route,assert_complete
+from progression import Driver,read_state,check,sha,SHELL,BASE_INK,GEO_INK,RESEARCH_INK,CONTACT_TITLE_RECT,research_pixel_oracle,base_label_oracle,contact2_modal,signal_anomaly_modal,assert_route,assert_complete
 from stock_font_label import match as font_match,observed
 from fixture import A,B,C,D,P,N,LABELS,BASE
 ENGINE='d39ad766c9c2054caa9a1a65e294d1ac93fb2a6de577a5dbe3e938cb66c60038';SEED='a9d3077892fa027f76ef28e748ab2e03bcf051ddbcbaf2e87e125b4910ac58ab'
@@ -40,10 +40,21 @@ def blank_report_modal(frame,small):
    if sha(im.crop((32,20,608,380)).tobytes())!='5205b52747d7be1b0a6d61700c08c87fc60c55c8429560d1e9de746e6b224268':return False
    return all(font_match(im,r,small,l,BASE_INK) for l,r in [('OK',(160,298,480,328)),('Allocate research',(160,330,480,360))])
  except (OSError,ValueError):return False
+def contact3_modal(frame,small):
+ # R3 native AND refusal artifact 17951953982, 0035-popup.png. Only
+ # exact CONTACT-3 title plus all prior independent stock controls.
+ try:
+  with Image.open(frame) as source:
+   if source.size!=(640,400):return False
+   im=source.convert('RGB')
+   if sha(bytes(int(c in GEO_INK) for c in im.crop(CONTACT_TITLE_RECT).getdata()))!='d34bb53d8967cb04742e02a79edaf2769c067d7e031188fbd9d9ba13579cbba5':return False
+   return all(font_match(im,r,small,l,GEO_INK) for l,r in [('Detected',(56,138,256,156)),('INTERCEPT',(56,236,456,260)),('CENTER ON CONTACT-TIME=5 Secs',(56,268,456,292)),('CANCEL',(56,300,456,324))])
+ except (OSError,ValueError):return False
 class Probe(Driver):
  def __init__(self,*a):super().__init__(*a);self.topic=None;self.route=[]
  def settle(self,frame):
   if contact2_modal(frame,self.font):print('PASS_NATIVE_CONTACT_2_CANCEL',frame.name);self.click(128,156);return True
+  if self.topic==B and contact3_modal(frame,self.font):print('PASS_NATIVE_EXACT_CONTACT_3_CANCEL',frame.name);self.click(128,156);return True
   if signal_anomaly_modal(frame,self.font,self.bigfont):self.click(128,178);return True
   if self.topic and exact_popup(frame,self.font,self.bigfont,'Research completed',LABELS[self.topic]):print('PASS_NATIVE_RESEARCH_COMPLETION_POPUP',self.topic);self.click(104,154);return True
   if self.topic==A and blank_report_modal(frame,self.font):print('PASS_NATIVE_EXACT_A_REPORT_OK',frame.name);self.click(160,156);return True

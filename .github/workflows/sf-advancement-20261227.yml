@@ -1,6 +1,7 @@
 # Disjoint original advancement graph fixture only, no product changes.
 # R2: recognize exact modal before map sidebar, bounded safe F5 race recovery.
 # R3: AND only, exact observed A report modal, preserve ALT PASS R2.
+# R4: B-only exact observed CONTACT-3 guard, no changed fixture.
 name: Signal Frontier stock advancement graph qualification
 on:
   push:
