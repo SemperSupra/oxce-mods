@@ -1,4 +1,5 @@
 # Disjoint original advancement graph fixture only, no product changes.
+# R2: recognize exact modal before map sidebar, bounded safe F5 race recovery.
 name: Signal Frontier stock advancement graph qualification
 on:
   push:

@@ -31,7 +31,7 @@ def exact_popup(frame,small,big,title,body,available=False):
 class Probe(Driver):
  def __init__(self,*a):super().__init__(*a);self.topic=None;self.route=[]
  def settle(self,frame):
-  if contact2_modal(frame,self.font):self.click(128,156);return True
+  if contact2_modal(frame,self.font):print('PASS_NATIVE_CONTACT_2_CANCEL',frame.name);self.click(128,156);return True
   if signal_anomaly_modal(frame,self.font,self.bigfont):self.click(128,178);return True
   if self.topic and exact_popup(frame,self.font,self.bigfont,'Research completed',LABELS[self.topic]):print('PASS_NATIVE_RESEARCH_COMPLETION_POPUP',self.topic);self.click(104,154);return True
   if self.topic in (B,D) and exact_popup(frame,self.font,self.bigfont,'Research now available',LABELS[C],True):print('PASS_NATIVE_CROSS_DOMAIN_AVAILABILITY_POPUP');self.click(160,156);return True
@@ -56,13 +56,14 @@ class Probe(Driver):
    check(map_guard(self.frame('before-pulse')),'map before pulse');sp.run(['xdotool','key','5'],check=True);time.sleep(.12)
    for _ in range(16):
     f=self.frame('pulse')
+    if self.settle(f):continue
     if map_guard(f):
      self.key('1');f=self.frame('after-slow')
+     if self.settle(f):continue
      if map_guard(f):break
-    if self.settle(f):continue
     time.sleep(.2)
    else:raise RuntimeError('unrecognized modal, preserving frame '+str(f))
-   s,raw=self.snap(topic+'-advance-'+str(i));assert_route(s,prior);gap=(dt.datetime.fromisoformat(s['time'])-dt.datetime.fromisoformat(prior['time'])).total_seconds();check(0<=gap<=86400,'time gap exceeded');no_hidden(raw)
+   s,raw=self.safe_snap(topic+'-advance-'+str(i));assert_route(s,prior);gap=(dt.datetime.fromisoformat(s['time'])-dt.datetime.fromisoformat(prior['time'])).total_seconds();check(0<=gap<=86400,'time gap exceeded');no_hidden(raw)
    if topic in s['discovered']:
     assert_complete(s,topic,prior);check(s['scientists']==4 and not s['projects'] and s['sample']==0,'unexpected completion state');return s,raw
    prior=s
