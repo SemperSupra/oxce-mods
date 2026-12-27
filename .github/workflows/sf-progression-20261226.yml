@@ -1,5 +1,5 @@
-# Bounded A3 continuation: exact two hidden native followup sites; detection and persistence.
-name: Signal Frontier native followup detection and persistence
+# Bounded A3 continuation: exact one detected/one hidden native sites; source-timer mechanical persistence.
+name: Signal Frontier native source timer accounting and detection
 on:
   push:
     branches: [rdte/sf-progression-20261226]
@@ -18,10 +18,10 @@ jobs:
         cell: [duration]
     env:
       CELL: ${{ matrix.cell }}
-      PARENT_RUN_ID: 52051354501
-      PARENT_ARTIFACT_ID: 17953070433
-      PARENT_ARTIFACT: progression-native-brief-sites
-      PARENT_ARTIFACT_SHA: 27a881a6e7acc4b3280693e29899a43b4ae730566920d5ced0e0d4010ef6f0e9
+      PARENT_RUN_ID: 52051991035
+      PARENT_ARTIFACT_ID: 17952314056
+      PARENT_ARTIFACT: progression-native-detection
+      PARENT_ARTIFACT_SHA: adc1b371f65c7006babdc359cd2d84f05c8264108a307bebbeef61374e8574a7
     steps:
       - name: Fetch public experiment and exact Studio game
         run: |
@@ -101,7 +101,7 @@ jobs:
         run: |
           set -euxo pipefail
           gh api "repos/SemperSupra/oxce-mods/actions/runs/$PARENT_RUN_ID" > "$RUNNER_TEMP/parent-run.json"
-          jq -e '.head_sha=="82358c1420c5082028d6d5f088526f9279e2edc7" and .conclusion=="failure"' "$RUNNER_TEMP/parent-run.json"
+          jq -e '.head_sha=="035e0fc53e7d34ef8cf53395b9533fc6501765f0" and .conclusion=="failure"' "$RUNNER_TEMP/parent-run.json"
           gh api "repos/SemperSupra/oxce-mods/actions/artifacts/$PARENT_ARTIFACT_ID" > "$RUNNER_TEMP/parent-artifact.json"
           jq -e --arg sha "sha256:$PARENT_ARTIFACT_SHA" --arg id "$PARENT_RUN_ID" --arg name "$PARENT_ARTIFACT" '.digest==$sha and (.workflow_run.id|tostring)==$id and .name==$name and (.expired==false)' "$RUNNER_TEMP/parent-artifact.json"
       - name: Download exact native site input, partial receipt and actual images
@@ -125,30 +125,37 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends libsdl1.2debian libsdl-image1.2 libsdl-mixer1.2 libsdl-gfx1.2-5 xvfb xauth xdotool scrot python3-pil python3-yaml tesseract-ocr
           ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
           ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
-      - name: Observe and preserve actual detection and cold persistence
+      - name: Verify the exact pinned stock source timing rules (read-only)
+        run: |
+          set -euxo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/MeridianOXC/OpenXcom/668880bb756852f0734cfe92e438e400080a2f4d/src/Geoscape/GeoscapeState.cpp" > "$RUNNER_TEMP/GeoscapeState.cpp"
+          test "$(git hash-object "$RUNNER_TEMP/GeoscapeState.cpp")" = 5b4ea2d66c1e7dfe411a8c89531f044e12405979
+          sed -n '850,916p;1803,1809p;2268,2292p' "$RUNNER_TEMP/GeoscapeState.cpp" > "$RUNNER_TEMP/campaign-opening-evidence/source-timer-excerpt.txt"
+      - name: Observe and preserve actual detection and exact source timer cold persistence
         run: |
           set -euxo pipefail
           /usr/bin/python3 -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
           /usr/bin/python3 -O -B -m unittest discover -v -s experiments/stock-progression-20261226 -p 'test_*.py'
-          R="$RUNNER_TEMP/parent/followup"
-          timeout -k 10s 420s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-progression-20261226/detection.py \
+          R="$RUNNER_TEMP/parent/detection"
+          timeout -k 10s 420s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu experiments/stock-progression-20261226/timing_detection.py \
             --engine "$RUNNER_TEMP/oxce-build/bin/openxcom" --engine-data "$RUNNER_TEMP/oxce-src/bin" \
             --game "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" \
-            --seed "$R/native-followup/evidence/followup-checkpoint-2.sav" \
-            --receipt "$R/followup-result.json" \
-            --map-reference "$R/native-followup/evidence/0010-map-slow.png" \
-            --site-reference "$R/native-followup/evidence/0024-settling.png" \
-            --brief-reference "$R/native-followup/evidence/0005-settling.png" \
-            --out "$RUNNER_TEMP/detection"
+            --seed "$R/native-detection/evidence/detection-checkpoint-4.sav" \
+            --prior "$R/native-detection/evidence/detection-checkpoint-3.sav" \
+            --receipt "$R/detection-result.json" \
+            --map-reference "$R/native-detection/evidence/0016-map-slow.png" \
+            --site-reference "$R/native-detection/evidence/0014-map-slow.png" \
+            --source "$RUNNER_TEMP/GeoscapeState.cpp" \
+            --out "$RUNNER_TEMP/timing-detection"
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: progression-native-detection
+          name: progression-native-timing-detection
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
-            ${{ runner.temp }}/detection/*/evidence
-            ${{ runner.temp }}/detection/detection-result.json
+            ${{ runner.temp }}/timing-detection/*/evidence
+            ${{ runner.temp }}/timing-detection/timing-detection-result.json
             ${{ runner.temp }}/parent-run.json
             ${{ runner.temp }}/parent-artifact.json
           retention-days: 7
