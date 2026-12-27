@@ -86,7 +86,23 @@ class Guards(unittest.TestCase):
   self.assertTrue(p.research_completed_modal(root/'0013-field-after-slow.png',small,big,p.EVIDENCE))
   self.assertFalse(p.research_completed_modal(root/'0013-field-after-slow.png',small,big,p.SHELL))
   self.assertTrue(p.field_available_modal(root/'0014-field-pulse-screen.png',small,big))
+  self.assertFalse(p.relay_available_modal(root/'0014-field-pulse-screen.png',small,big))
+  self.assertFalse(p.research_completed_modal(root/'0013-field-after-slow.png',small,big,p.RELAY))
   self.assertFalse(p.research_available_modal(root/'0014-field-pulse-screen.png',small,big))
+ @unittest.skipUnless(os.environ.get('RELAY_SAVE_REFERENCE') and os.environ.get('RELAY_RECEIPT_REFERENCE'),'actual field cold persistence native seed and receipt not supplied')
+ def test_actual_relay_seed_lineage(self):
+  import json
+  prior=p.read_state(Path(os.environ['RELAY_SAVE_REFERENCE']).read_bytes())
+  complete=p.read_state((Path(os.environ['FIELD_PARTIAL_DIR'])/'field-evidence-advance-1.sav').read_bytes())
+  raw=Path(os.environ['RELAY_RECEIPT_REFERENCE']).read_bytes()
+  self.assertEqual(p.sha(raw),os.environ['RELAY_RECEIPT_SHA'])
+  rec=json.loads(raw)
+  p.validate_relay_seed(complete,prior,rec,os.environ['RELAY_SAVE_SHA'])
+  for key,val in [('sample',0),('discovered',[p.SHELL]),('scientists',0),('projects',{p.RELAY:{'assigned':4}}),('sha','0'*64)]:
+   bad=copy.deepcopy(prior);bad[key]=val
+   with self.assertRaises(RuntimeError):p.validate_relay_seed(complete,bad,rec,os.environ['RELAY_SAVE_SHA'])
+  bad=dict(rec,timed_gate='PASS')
+  with self.assertRaises(RuntimeError):p.validate_relay_seed(complete,prior,bad,os.environ['RELAY_SAVE_SHA'])
  @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
  def test_actual_research_pixel_oracle(self):
   root=Path(os.environ['RESEARCH_ORACLE_DIR'])

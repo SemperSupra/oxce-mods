@@ -207,6 +207,25 @@ def field_available_modal(frame,small,big):
     except (OSError,ValueError):
         return False
 
+def relay_available_modal(frame,small,big):
+    # Source-derived expected two newly available watch choices. Never
+    # click Allocate research; leave both branches unselected.
+    checks=(
+        ("Research now available",(132,38,510,70),big,RESEARCH_INK),
+        ("Clinic watch",(100,96,540,130),big,RESEARCH_INK),
+        ("Ridge watch",(100,130,540,164),big,RESEARCH_INK),
+        ("OK",(160,298,480,328),small,BASE_INK),
+        ("Allocate research",(160,330,480,360),small,BASE_INK),
+    )
+    try:
+        with Image.open(frame) as source:
+            if source.size!=(640,400):return False
+            image=source.convert('RGB')
+            return all(font_match(image,rect,font,label,ink)
+                       for label,rect,font,ink in checks)
+    except (OSError,ValueError):
+        return False
+
 def checkpoint_map_oracle(frame,reference):
     # Compare only static non-clock map chrome from the immediately preceding
     # native load of this exact checkpoint. The center globe can rotate; these
@@ -674,6 +693,132 @@ def resume_field_persistence(args,initial,before):
     (args.out/'field-persistence-result.json').write_text(json.dumps(result,indent=2))
     print('PASS_NATIVE_FIELD_COMPLETED_SAVE_COLD_PERSISTENCE',json.dumps(result,sort_keys=True))
 
+def validate_relay_seed(complete,prior,receipt,relay_sha):
+    assert_complete(prior,EVIDENCE,complete)
+    check(receipt.get('status')=='NATIVE_FIELD_COMPLETED_SAVE_COLD_PERSISTENCE_PASS'
+          and receipt.get('completion_save_sha256')==complete['sha']
+          and receipt.get('cold_reload_save_sha256')==relay_sha
+          and receipt.get('parent_field_run')=='https://github.com/SemperSupra/oxce-mods/actions/runs/52027780254'
+          and receipt.get('timed_gate')=='FAIL_OBSERVER_GAP_NOT_WAIVED'
+          and receipt.get('prior_elapsed_seconds')==345255
+          and receipt.get('incidental_site_expired')==2,
+          'native field cold receipt not bound to known partial/timing result')
+    check(prior['sha']==relay_sha and set(prior['discovered'])=={SHELL,EVIDENCE}
+          and not prior['projects'] and prior['scientists']==4
+          and prior['sample']==3 and prior['shells']==5 and prior['soldiers']==3
+          and prior['sites']==[] and count_event(prior)==0,
+          'cold field input is not the exact relay research gate')
+
+def relay_paced_pulse(d):
+    # 1-hour rather than 1-day native speed; stop immediately on modal.
+    # Per-save elapsed <=24h is an independent hard gate; no gap waiver.
+    sp.run(['xdotool','key','5'],check=True);time.sleep(.12)
+    for _ in range(8):
+        frame=d.frame('relay-pulse-screen')
+        if checkpoint_map_oracle(frame,d.args.map_reference):
+            d.key('1')
+            frame=d.frame('relay-after-slow')
+            if checkpoint_map_oracle(frame,d.args.map_reference):return
+        if contact2_modal(frame,d.font):
+            print('PASS_RELAY_KNOWN_CONTACT_2_CANCEL',frame.name)
+            d.click(128,156);continue
+        if signal_anomaly_modal(frame,d.font,d.bigfont):
+            print('PASS_RELAY_SIGNAL_ANOMALY_CANCEL',frame.name)
+            d.click(128,178);continue
+        if research_completed_modal(frame,d.font,d.bigfont,RELAY):
+            print('PASS_RELAY_RESEARCH_COMPLETED_GUARDS',frame.name)
+            d.click(104,154);continue
+        if relay_available_modal(frame,d.font,d.bigfont):
+            print('PASS_RELAY_AVAILABLE_WATCHES_GUARDS',frame.name)
+            d.click(160,156);continue
+        # The Chapter II briefing and native first/second-site notifications
+        # intentionally require actual captured evidence to add exact guards.
+        raise RuntimeError(f'unrecognized relay campaign screen; refusing input: {frame.name}')
+    raise RuntimeError('bounded relay modal dismissals exhausted')
+
+def resume_relay(args,initial,before):
+    # Repeat exact lineage reads, not earlier gameplay, and use only already
+    # emitted native save bytes from each owning run.
+    checkpoint=args.checkpoint.read_bytes()
+    check(sha(checkpoint)==args.checkpoint_sha,'staffed shell checkpoint digest mismatch')
+    lineage=json.loads(args.checkpoint_receipt.read_text())
+    check(lineage.get('status')=='NATIVE_VICTORY'
+          and lineage.get('deployment')==OPENING
+          and lineage.get('post_victory_sha256')==args.seed_sha
+          and lineage.get('pre_battle_sha256')==args.pre_battle_sha,
+          'staffed shell checkpoint missing admitted opening victory lineage')
+    field=args.field_seed.read_bytes();raw_receipt=args.field_receipt.read_bytes()
+    check(sha(field)==args.field_sha and sha(raw_receipt)==args.field_receipt_sha,
+          'qualified shell cold seed or receipt digest mismatch')
+    shell=read_state(field);staffed_shell=read_state(checkpoint)
+    validate_field_seed(initial,staffed_shell,shell,json.loads(raw_receipt),args.checkpoint_sha,args.field_sha)
+    raw=[]
+    for path,expected in ((args.field_partial_input,args.field_partial_input_sha),
+                          (args.field_partial_staffed,args.field_partial_staffed_sha),
+                          (args.field_partial_complete,args.field_partial_complete_sha)):
+        check(path is not None and expected,'missing exact field partial native save binding')
+        data=path.read_bytes();check(sha(data)==expected,'field partial native save digest mismatch')
+        raw.append(data)
+    validate_field_partial(shell,*map(read_state,raw))
+    relay=args.relay_seed.read_bytes();relay_receipt=args.relay_receipt.read_bytes()
+    check(sha(relay)==args.relay_sha and sha(relay_receipt)==args.relay_receipt_sha,
+          'exact native relay seed or receipt digest mismatch')
+    prior=read_state(relay)
+    validate_relay_seed(read_state(raw[-1]),prior,json.loads(relay_receipt),args.relay_sha)
+    d=Driver(args,'relay-research',relay)
+    try:
+        read_loaded_map(d)
+        state,raw=d.snap('relay-cold-input')
+        assert_route(state,prior)
+        check(state['discovered']==prior['discovered'] and state['sample']==3
+              and state['scientists']==4 and not state['projects'],'relay cold input drift')
+        started=d.project(RELAY,state,strict_map=True)
+        check(started['sample']==3 and started['shells']==5 and started['soldiers']==3
+              and started['scientists']==0 and set(started['discovered'])=={SHELL,EVIDENCE},
+              'relay project did not preserve actual recovered sample and exact route')
+        current=started;max_gap=0
+        for i in range(1,73):
+            relay_paced_pulse(d)
+            next_state,final_raw=d.snap('relay-research-advance-'+str(i))
+            assert_route(next_state,current)
+            elapsed=(dt.datetime.fromisoformat(next_state['time'])-dt.datetime.fromisoformat(current['time'])).total_seconds()
+            check(0<=elapsed<=86400,'relay observer advanced beyond one-day gap')
+            max_gap=max(max_gap,elapsed)
+            check(next_state['sample']==3 and next_state['shells']==5 and next_state['soldiers']==3,
+                  'relay route unexpectedly changed recovered inventory or surviving personnel')
+            if RELAY in next_state['discovered']:
+                assert_complete(next_state,RELAY,current)
+                check(set(next_state['discovered'])==set(ORDER) and not next_state['projects'],
+                      'relay completion advanced unrelated research')
+                after=next_state;break
+            assert_project(next_state,RELAY,current)
+            current=next_state
+        else:raise RuntimeError('bounded relay research time advance exhausted')
+    finally:d.close()
+    cold=Driver(args,'relay-cold-reopen',final_raw)
+    try:
+        read_loaded_map(cold)
+        recalled,reloaded=cold.snap('relay-cold-reload-save')
+        assert_complete(recalled,RELAY,after)
+        check(recalled['discovered']==after['discovered']
+              and recalled['projects']==after['projects']
+              and recalled['sample']==after['sample']
+              and recalled['shells']==after['shells']
+              and recalled['soldiers']==after['soldiers'],
+              'cold relay reload changed completion/readback fields')
+    finally:cold.close()
+    result={'status':'NATIVE_RELAY_RESEARCH_COMPLETE_COLD_RELOAD_PASS',
+            'relay_input_sha256':args.relay_sha,
+            'completion_save_sha256':sha(final_raw),
+            'cold_reload_save_sha256':sha(reloaded),
+            'output_discovered':recalled['discovered'],'output_projects':recalled['projects'],
+            'max_observed_gap_seconds':max_gap,'field_timed_gate':'FAIL_OBSERVER_GAP_NOT_WAIVED',
+            'brief_event_count':count_event(recalled),'followups_ready':followups_ready(recalled),
+            'brief_visually_observed':False,
+            'parent_field_persistence_run':'https://github.com/SemperSupra/oxce-mods/actions/runs/52028220096'}
+    (args.out/'relay-result.json').write_text(json.dumps(result,indent=2))
+    print('PASS_NATIVE_RELAY_RESEARCH_COMPLETION_COLD_RELOAD',json.dumps(result,sort_keys=True))
+
 def png_bytes(im):
     import io
     b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
@@ -698,6 +843,10 @@ def main():
     for key in ('field-partial-input','field-partial-staffed','field-partial-complete'):
         p.add_argument('--'+key,type=Path)
         p.add_argument('--'+key+'-sha')
+    for key in ('relay-seed','relay-receipt'):
+        p.add_argument('--'+key,type=Path)
+    p.add_argument('--relay-sha')
+    p.add_argument('--relay-receipt-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
@@ -719,6 +868,10 @@ def main():
         if a.field_seed is not None:
             check(a.field_sha and a.field_receipt is not None and a.field_receipt_sha,
                   'exact field seed and receipt bindings required')
+            if a.relay_seed is not None:
+                check(a.relay_sha and a.relay_receipt is not None and a.relay_receipt_sha,
+                      'exact native relay seed and receipt bindings required')
+                resume_relay(a,initial,before);return
             if a.field_partial_complete is not None:
                 resume_field_persistence(a,initial,before);return
             resume_field(a,initial,before);return
