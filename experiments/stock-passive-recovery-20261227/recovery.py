@@ -2,7 +2,7 @@
 Never writes or edits source saves. Only stock UI, engine F5 and cold reload.
 """
 from pathlib import Path
-import argparse, datetime as dt, json, os, subprocess as sp, time
+import argparse, datetime as dt, json, os, subprocess as sp, time, yaml
 from PIL import Image
 from progression import (Driver,read_state,check,sha,SHELL,EVIDENCE,RELAY,PASSIVE,OPENING,REPORTS,BRIEF,
                          BASE_INK,RESEARCH_INK,research_pixel_oracle,base_label_oracle,
@@ -45,6 +45,21 @@ def exact_popup(frame,small,big):
 def map_guard(frame):
     with Image.open(frame) as im:
         check(im.size==(640,400) and sha(im.convert('RGB').crop((514,0,640,140)).tobytes())==MAP_CHROME,'native map sidebar not exact')
+
+def filter_state(frame):
+    # Pinned stock NewResearchListState.cpp uses getPressed() to filter only NEW;
+    # ToggleTextButton starts false. "*" means hasUnseen, NOT selected/pressed.
+    # Actual run 52028379337 0004 white/raised default OFF, 0005 inverted ON.
+    with Image.open(frame) as im:
+        d=sha(im.convert('RGB').crop((106,292,310,324)).tobytes())
+    states={'9d105880f7df2218f0571b7d11bc83f6f32a31ad1252e5ff94a58ed14a0204be':False,
+            'c6f81810f1d3e45fdb25fecfd19296a6e396bda1da4f459ead0a2aa53cc493ec':True}
+    check(d in states,'unrecognized native filter button state');return states[d]
+
+def no_hidden(raw):
+    # Pinned RuleResearch.h RESEARCH_STATUS_HIDDEN=3; no hidden rows currently.
+    s=list(yaml.safe_load_all(raw))[-1];status=s.get('researchRuleStatus') or {}
+    check(isinstance(status,dict) and all(type(v) is int and v!=3 for v in status.values()),'hidden research rule status prevents absence proof')
 
 def scan_rows(frame,font):
     """All 11 visible source-defined rows. Need empty trailing rows (no overflow)."""
@@ -102,15 +117,14 @@ class Recovery(Driver):
         raise RuntimeError('bounded shell research wait expired')
     def prove_available(self,prior):
         frame=self.open_list()
-        checked=self.exact(frame,'* New only',(53,146,155,162),required=False)
-        unchecked=self.exact(frame,'New only',(53,146,155,162),required=False)
-        check(checked!=unchecked,'unknown filter state')
-        if checked:self.click(104,154)
+        pressed=filter_state(frame)
+        if pressed:self.click(104,154)
         frame=self.frame('research-list-all-unfiltered');self.offer_list(frame)
-        self.exact(frame,'New only',(53,146,155,162))
+        check(filter_state(frame) is False,'new-only filter remains enabled')
+        self.exact(frame,'* New only',(53,146,155,162))
         rows=scan_rows(frame,self.font);print('UNFILTERED_RESEARCH_LIST',json.dumps(rows,sort_keys=True))
         check(len(rows['passive'])==1 and not rows['sample'] and not rows['shell'] and not rows['relay'],'unfiltered no-sample recovery offer invariant failed')
-        self.leave_list(frame);s,raw=self.safe_snap('unfiltered-passive-offer-proven');route(s,prior)
+        self.leave_list(frame);s,raw=self.safe_snap('unfiltered-passive-offer-proven');route(s,prior);no_hidden(raw)
         check(SHELL in s['discovered'] and s['scientists']==4 and not s['projects'],'shell persistence failed');return s,raw
 
 def main():
@@ -121,7 +135,7 @@ def main():
     check(sha(a.engine.read_bytes())==ENGINE and sha(a.game.read_bytes())==GAME,'runtime or candidate mismatch')
     seed=a.seed.read_bytes();initial=read_state(seed);validate_failure(read_state(a.pre.read_bytes()),initial);a.out.mkdir()
     if a.checkpoint is not None:
-        checkpoint=a.checkpoint.read_bytes();s0=read_state(checkpoint);route(s0,initial)
+        checkpoint=a.checkpoint.read_bytes();s0=read_state(checkpoint);route(s0,initial);no_hidden(checkpoint)
         check(s0['sha']=='b06e343613ad317ac169df39130a5af8bc74f60f734def292b1a3383c78bbbd6','wrong genuine completed checkpoint')
         check(set(s0['discovered'])=={SHELL} and s0['scientists']==4 and not s0['projects'],'checkpoint completion unproved')
         check(a.popup_reference is not None and sha(a.popup_reference.read_bytes())=='3a65cbda69688a2c62571081f06529db8d90ade3cb6ae9440e11ce3436c64897','wrong actual one-offer reference')
@@ -129,7 +143,7 @@ def main():
         check(exact_popup(a.popup_reference,read_font(fontdir),read_font(fontdir,big=True)),'actual one-offer popup not exact')
         d=Recovery(a,'no-sample-completed-checkpoint',checkpoint)
         try:
-            recalled,_=d.start();route(recalled,s0)
+            recalled,cold_raw=d.start();route(recalled,s0);no_hidden(cold_raw)
             check(recalled['discovered']==s0['discovered'] and recalled['scientists']==4 and not recalled['projects'],'first checkpoint cold reload failed')
             s,raw=d.prove_available(recalled)
         finally:d.close()
@@ -143,7 +157,7 @@ def main():
         finally:d.close()
     cold=Recovery(a,'cold-reopen',raw)
     try:
-        reloaded,_=cold.start();route(reloaded,s);check(reloaded['discovered']==s['discovered'] and reloaded['scientists']==4 and not reloaded['projects'],'cold persistence failed')
+        reloaded,cold_raw=cold.start();route(reloaded,s);no_hidden(cold_raw);check(reloaded['discovered']==s['discovered'] and reloaded['scientists']==4 and not reloaded['projects'],'cold persistence failed')
         recalled,reloaded_raw=cold.prove_available(reloaded)
     finally:cold.close()
     result={'status':'NATIVE_WITHDRAWAL_SHELL_PASSIVE_OFFER_COLD_RELOAD_PASS','source_failure_sha256':SEED,'completed_save_sha256':sha(raw),'cold_reloaded_save_sha256':sha(reloaded_raw),'sample':0,'mission_stats':recalled['missionStats'],'discovered':recalled['discovered']}
