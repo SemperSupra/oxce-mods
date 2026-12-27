@@ -103,6 +103,21 @@ class Guards(unittest.TestCase):
    with self.assertRaises(RuntimeError):p.validate_relay_seed(complete,bad,rec,os.environ['RELAY_SAVE_SHA'])
   bad=dict(rec,timed_gate='PASS')
   with self.assertRaises(RuntimeError):p.validate_relay_seed(complete,prior,bad,os.environ['RELAY_SAVE_SHA'])
+ @unittest.skipUnless(os.environ.get('RELAY_PARTIAL_DIR'),'actual 34 paced relay F5 directory not supplied')
+ def test_actual_relay_partial_paced_lineage(self):
+  root=Path(os.environ['RELAY_PARTIAL_DIR'])
+  prior=p.read_state(Path(os.environ['RELAY_SAVE_REFERENCE']).read_bytes())
+  state,raw,max_gap=p.validate_relay_partial(prior,root,os.environ['RELAY_PARTIAL_SHA'])
+  self.assertEqual(p.sha(raw),os.environ['RELAY_PARTIAL_SHA'])
+  self.assertEqual((state['projects'][p.RELAY]['spent'],max_gap),(16,14480))
+  with self.assertRaises(RuntimeError):p.validate_relay_partial(prior,root,'0'*64)
+  frame=root/'0080-relay-pulse-screen.png'
+  self.assertEqual(p.sha(frame.read_bytes()),'ed96225011b082f83f4416340eaf49dcca84515d72c1cb8af04ea59fb8ef6f35')
+  small=p.read_font(Path(os.environ['STOCK_FONT_DIR']));big=p.read_font(Path(os.environ['STOCK_FONT_DIR']),big=True)
+  self.assertFalse(p.signal_anomaly_modal(frame,small,big))
+  self.assertFalse(p.research_completed_modal(frame,small,big,p.RELAY))
+  self.assertFalse(p.relay_available_modal(frame,small,big))
+  self.assertFalse(p.checkpoint_map_oracle(frame,Path(os.environ['MAP_SCREEN_REFERENCE'])))
  @unittest.skipUnless(os.environ.get('RESEARCH_ORACLE_DIR'),'actual prior native screenshot directory not supplied')
  def test_actual_research_pixel_oracle(self):
   root=Path(os.environ['RESEARCH_ORACLE_DIR'])

@@ -713,7 +713,8 @@ def relay_paced_pulse(d):
     # 1-hour rather than 1-day native speed; stop immediately on modal.
     # Per-save elapsed <=24h is an independent hard gate; no gap waiver.
     sp.run(['xdotool','key','5'],check=True);time.sleep(.12)
-    for _ in range(8):
+    settled=0
+    for _ in range(16):
         frame=d.frame('relay-pulse-screen')
         if checkpoint_map_oracle(frame,d.args.map_reference):
             d.key('1')
@@ -721,20 +722,58 @@ def relay_paced_pulse(d):
             if checkpoint_map_oracle(frame,d.args.map_reference):return
         if contact2_modal(frame,d.font):
             print('PASS_RELAY_KNOWN_CONTACT_2_CANCEL',frame.name)
-            d.click(128,156);continue
+            d.click(128,156);settled=0;continue
         if signal_anomaly_modal(frame,d.font,d.bigfont):
             print('PASS_RELAY_SIGNAL_ANOMALY_CANCEL',frame.name)
-            d.click(128,178);continue
+            d.click(128,178);settled=0;continue
         if research_completed_modal(frame,d.font,d.bigfont,RELAY):
             print('PASS_RELAY_RESEARCH_COMPLETED_GUARDS',frame.name)
-            d.click(104,154);continue
+            d.click(104,154);settled=0;continue
         if relay_available_modal(frame,d.font,d.bigfont):
             print('PASS_RELAY_AVAILABLE_WATCHES_GUARDS',frame.name)
-            d.click(160,156);continue
-        # The Chapter II briefing and native first/second-site notifications
-        # intentionally require actual captured evidence to add exact guards.
-        raise RuntimeError(f'unrecognized relay campaign screen; refusing input: {frame.name}')
+            d.click(160,156);settled=0;continue
+        # Stock POPUP_BOTH can initially render an empty window; permit a
+        # bounded passive screen-settling interval only, never click or send
+        # a key on an unidentified frame. Unknown final dialogs still refuse.
+        settled+=1
+        if settled<=6:
+            print('PASSIVE_RELAY_POPUP_SETTLE_NO_INPUT',frame.name)
+            time.sleep(.2);continue
+        # Chapter II and first/second-site notifications require actual
+        # captured evidence for their exact distinct controls.
+        raise RuntimeError(f'unrecognized relay campaign screen after passive settling; refusing input: {frame.name}')
     raise RuntimeError('bounded relay modal dismissals exhausted')
+
+def validate_relay_partial(prior,folder,expected_sha):
+    # All 34 native saves are independently parsed and checked, with exact
+    # last save hash and known route. No synthesized replay state.
+    folder=Path(folder)
+    cold=read_state((folder/'relay-cold-input.sav').read_bytes())
+    staffed=read_state((folder/'staffed-STR_SF_RELAY_RESEARCH.sav').read_bytes())
+    check(cold['sha']=='42404e6bc6087a5a676eada385053000a17b074aaf7d6816ea69ee7ed1b422bc'
+          and staffed['sha']=='56b1bd91e4fe155a183457b7ce1cf09b591a91db700d68789097d38e9e960ba8',
+          'relay partial input or staffed digest mismatch')
+    assert_route(cold,prior);assert_project(staffed,RELAY,cold)
+    check(cold['discovered']==prior['discovered'] and not cold['projects']
+          and cold['scientists']==4 and staffed['scientists']==0
+          and staffed['projects'][RELAY]['cost']==19,'relay partial start state changed')
+    current=staffed;max_gap=0
+    for i in range(1,35):
+        raw=(folder/f'relay-research-advance-{i}.sav').read_bytes()
+        state=read_state(raw);assert_project(state,RELAY,current)
+        elapsed=(dt.datetime.fromisoformat(state['time'])-dt.datetime.fromisoformat(current['time'])).total_seconds()
+        check(0<=elapsed<=86400,'prior paced relay snapshot exceeded one-day bound')
+        max_gap=max(max_gap,elapsed)
+        check(state['sample']==3 and state['shells']==5 and state['soldiers']==3
+              and state['scientists']==0 and state['sites']==[]
+              and count_event(state)==0 and state['projects'][RELAY]['cost']==19
+              and state['projects'][RELAY]['spent']>=current['projects'][RELAY]['spent'],
+              'prior paced relay snapshot lost exact route/resources or progress')
+        current=state
+    check(current['sha']==expected_sha and current['projects'][RELAY]['spent']==16
+          and current['time']=='2580-01-13T23:52:40' and max_gap==14480,
+          'last paced relay save or interval trace differs')
+    return current,raw,max_gap
 
 def resume_relay(args,initial,before):
     # Repeat exact lineage reads, not earlier gameplay, and use only already
@@ -765,18 +804,30 @@ def resume_relay(args,initial,before):
           'exact native relay seed or receipt digest mismatch')
     prior=read_state(relay)
     validate_relay_seed(read_state(raw[-1]),prior,json.loads(relay_receipt),args.relay_sha)
+    max_gap=0
+    if args.relay_partial_dir is not None:
+        check(args.relay_partial_sha,'missing exact latest native relay partial digest')
+        prior,relay,max_gap=validate_relay_partial(prior,args.relay_partial_dir,args.relay_partial_sha)
     d=Driver(args,'relay-research',relay)
     try:
         read_loaded_map(d)
         state,raw=d.snap('relay-cold-input')
         assert_route(state,prior)
-        check(state['discovered']==prior['discovered'] and state['sample']==3
-              and state['scientists']==4 and not state['projects'],'relay cold input drift')
-        started=d.project(RELAY,state,strict_map=True)
+        if args.relay_partial_dir is not None:
+            assert_project(state,RELAY,prior)
+            check(state['projects']==prior['projects'] and state['sample']==3
+                  and state['scientists']==0,'cold partial relay project drift')
+            elapsed=(dt.datetime.fromisoformat(state['time'])-dt.datetime.fromisoformat(prior['time'])).total_seconds()
+            check(0<=elapsed<=300,'cold partial relay input time gap too large')
+            started=state
+        else:
+            check(state['discovered']==prior['discovered'] and state['sample']==3
+                  and state['scientists']==4 and not state['projects'],'relay cold input drift')
+            started=d.project(RELAY,state,strict_map=True)
         check(started['sample']==3 and started['shells']==5 and started['soldiers']==3
               and started['scientists']==0 and set(started['discovered'])=={SHELL,EVIDENCE},
               'relay project did not preserve actual recovered sample and exact route')
-        current=started;max_gap=0
+        current=started
         for i in range(1,73):
             relay_paced_pulse(d)
             next_state,final_raw=d.snap('relay-research-advance-'+str(i))
@@ -847,6 +898,8 @@ def main():
         p.add_argument('--'+key,type=Path)
     p.add_argument('--relay-sha')
     p.add_argument('--relay-receipt-sha')
+    p.add_argument('--relay-partial-dir',type=Path)
+    p.add_argument('--relay-partial-sha')
     a=p.parse_args();a.out=a.out.resolve();a.engine=a.engine.resolve();a.game=a.game.resolve();a.engine_data=a.engine_data.resolve()
     seed=a.seed.read_bytes();pre=a.pre_battle.read_bytes();check(sha(seed)==a.seed_sha and sha(pre)==a.pre_battle_sha,'seed/pre-battle digest mismatch')
     check(sha(a.engine.read_bytes())==a.engine_sha and sha(a.game.read_bytes())==a.game_sha,'runtime/game digest mismatch')
