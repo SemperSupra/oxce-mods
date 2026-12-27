@@ -1,4 +1,4 @@
-# Bounded A3 continuation from exact two-site native cold save.
+# Bounded A3 continuation from exact two-site native cold save. B: observer-only animated radar correction.
 name: Signal Frontier native site dispatch from exact cold save
 on:
   push:
