@@ -15,7 +15,14 @@ TARGET_TYPE='STR_SF_RESURVEY_SITE'
 OTHER='STR_SF_SECOND_SIGNAL_SITE'
 
 def phrase(d,f,phrase,rect,psm=6):
-    return any(phrase.upper() in s for s in d.ocr(f,rect,psm))
+    # Prior actual map screenshot demonstrates Tesseract rendered N as M.
+    # Limit normalization to that one observed stock-font confusion; caller
+    # requires specific source-defined dialog/control geometry and target name.
+    def canon(s):return s.upper().replace('M','N')
+    expected=canon(phrase)
+    for mode in dict.fromkeys((psm,6,7)):
+        if any(expected in canon(s) for s in d.ocr(f,rect,mode)):return True
+    return False
 
 def label(d,f,words,rect,big=False):
     for word in words:
@@ -31,7 +38,10 @@ def first_marker(d,f):
     # Require identical actual marker crop before selecting the pixel.
     # Markers blink in native Geoscape. Compare the surrounding terrain,
     # never requiring the transient marker pixels to be frozen.
-    boxes=((300,180,344,196),(300,214,344,228),(300,196,316,214),(334,196,344,214))
+    # A-run exact native artifact 17954679472 established the radar
+    # overlay changes around marker. These terrain anchors were identical
+    # across prior settling, slow and independent current map frames.
+    boxes=((280,150,300,180),(300,196,316,214),(300,175,316,196),(300,214,316,228))
     with Image.open(f) as a, Image.open(d.args.map_reference) as b:
         a=a.convert('RGB');b=b.convert('RGB')
         return all(a.crop(box).tobytes()==b.crop(box).tobytes() for box in boxes)
@@ -73,11 +83,13 @@ def launch(d,result):
     f=d.frame('native-map-before-launch')
     check(map_guard(d,f) and first_marker(d,f),'known native map/marker not confirmed')
     # Intercept control and table geometry pinned to InterceptState.cpp.
-    check(label(d,f,['INTERCEPT'],(258,0,320,12)),'intercept label unconfirmed')
+    # map_guard already compared the full sidebar including the actual
+    # INTERCEPT button byte-for-byte against the admitted screenshot.
+    check(map_guard(d,f),'intercept control sidebar unconfirmed')
     d.click(288,5)
     f=d.frame('intercept-craft-list')
     check(phrase(d,f,'LAUNCH RESPONSE',(10,35,310,64)),'launch response dialog not identified')
-    check(phrase(d,f,'RESPONDER',(9,75,105,95)) and phrase(d,f,'READY',(90,75,180,95)),'exact ready craft row not identified')
+    check(phrase(d,f,'RESPONDER',(9,74,105,96)) and phrase(d,f,'READY',(86,74,180,96)),'exact ready craft row not identified')
     d.click(48,83)
     f=d.frame('select-destination')
     check(label(d,f,['SELECT DESTINATION'],(0,0,109,27),big=True) or phrase(d,f,'SELECT DESTINATION',(0,0,109,27)),'select-destination mode not confirmed')
