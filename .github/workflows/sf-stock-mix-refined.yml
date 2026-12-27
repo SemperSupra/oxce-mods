@@ -1,7 +1,7 @@
 name: Signal Frontier refined score integrated native mix
 on:
   push:
-    branches: [rdte/sf-stock-mix-refined-20261226]
+    branches: [rdte/sf-stock-mix-replay-20261227]
     paths: ['.github/workflows/sf-stock-mix-refined.yml']
 permissions:
   contents: read
@@ -55,6 +55,7 @@ jobs:
           GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS='' go test -v ./cmd/sf-media | tee "$RUNNER_TEMP/av-evidence/go-tests.txt"
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build"
           cmp "$RUNNER_TEMP/build/signal-frontier-source.zip" "$RUNNER_TEMP/build/signal-frontier-mission-source.zip"
+          echo "851a9d6ac9c7792c9b96f982b9786bcef5715c7d19fcff66561e643343e42282  $RUNNER_TEMP/build/signal-frontier-source.zip" | sha256sum -c
           cp "$RUNNER_TEMP/build/pipeline-receipt.json" "$RUNNER_TEMP/av-evidence/"
           python3 - <<'PY'
           import hashlib,json,os,struct
