@@ -28,12 +28,25 @@ def exact_popup(frame,small,big,title,body,available=False):
  try:
   with Image.open(frame) as im:return all(font_match(im,r,f,l,k) for l,r,f,k in checks)
  except (OSError,ValueError):return False
+def blank_report_modal(frame,small):
+ # R2 actual AND artifact 17952463199 frames 0014..0027. Exact modal body,
+ # both stock button labels and topic-A context required before OK.
+ # This guard is not evidence that any project is absent; the subsequent
+ # native F5 and complete unfiltered research offer list prove that.
+ try:
+  with Image.open(frame) as source:
+   if source.size!=(640,400):return False
+   im=source.convert('RGB')
+   if sha(im.crop((32,20,608,380)).tobytes())!='5205b52747d7be1b0a6d61700c08c87fc60c55c8429560d1e9de746e6b224268':return False
+   return all(font_match(im,r,small,l,BASE_INK) for l,r in [('OK',(160,298,480,328)),('Allocate research',(160,330,480,360))])
+ except (OSError,ValueError):return False
 class Probe(Driver):
  def __init__(self,*a):super().__init__(*a);self.topic=None;self.route=[]
  def settle(self,frame):
   if contact2_modal(frame,self.font):print('PASS_NATIVE_CONTACT_2_CANCEL',frame.name);self.click(128,156);return True
   if signal_anomaly_modal(frame,self.font,self.bigfont):self.click(128,178);return True
   if self.topic and exact_popup(frame,self.font,self.bigfont,'Research completed',LABELS[self.topic]):print('PASS_NATIVE_RESEARCH_COMPLETION_POPUP',self.topic);self.click(104,154);return True
+  if self.topic==A and blank_report_modal(frame,self.font):print('PASS_NATIVE_EXACT_A_REPORT_OK',frame.name);self.click(160,156);return True
   if self.topic in (B,D) and exact_popup(frame,self.font,self.bigfont,'Research now available',LABELS[C],True):print('PASS_NATIVE_CROSS_DOMAIN_AVAILABILITY_POPUP');self.click(160,156);return True
   return False
  def dismiss_known(self):

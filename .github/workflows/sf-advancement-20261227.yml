@@ -1,5 +1,6 @@
 # Disjoint original advancement graph fixture only, no product changes.
 # R2: recognize exact modal before map sidebar, bounded safe F5 race recovery.
+# R3: AND only, exact observed A report modal, preserve ALT PASS R2.
 name: Signal Frontier stock advancement graph qualification
 on:
   push:
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: [and, alt]
+        route: [and]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
