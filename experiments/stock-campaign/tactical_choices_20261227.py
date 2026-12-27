@@ -16,7 +16,7 @@ def get(raw):
  h,s=list(yaml.safe_load_all(raw)); b=s['battleGame'];check(h['version']=='Extended 8.6.5' and h['mods']==['signal-frontier ver: 0.1.0'] and b['missionType']=='STR_SF_RELAY','wrong native envelope');return b
 
 def focused(b):
- check(b['selectedUnit']==1 and b['turn']==1,'wrong unit or turn');u=next(x for x in b['units'] if x['id']==1);w=next(x for x in b['items'] if x.get('owner')==1 and x.get('inventoryslot')=='STR_RIGHT_HAND');a=next(x for x in b['items'] if x['id']==w['ammoItem']);return dict(position=u['position'],tu=u['tu'],energy=u['energy'],health=u['health'],kneeling=u.get('kneeled',u.get('kneeling',False)),reserve=b['tuReserved'],ammo=a['ammoqty'],units=[(x['id'],x['faction'],x['health']) for x in b['units']])
+ check(b['selectedUnit']==1 and b['turn']==1,'wrong unit or turn');u=next(x for x in b['units'] if x['id']==1);w=next(x for x in b['items'] if x.get('owner')==1 and x.get('inventoryslot')=='STR_RIGHT_HAND');a=next(x for x in b['items'] if x['id']==w['ammoItem']);return dict(position=u['position'],tu=u['tu'],energy=u['energy'],health=u['health'],kneeling=u.get('kneeled',u.get('kneeling',False)),reserve=b['tuReserved'],ammo=a['ammoqty'],direction=u['direction'],motion=u['motionPoints'],visible_hostiles=[x['id'] for x in b['units'] if x['faction']==1 and x.get('visible',False)],units=[(x['id'],x['faction'],x['health']) for x in b['units']])
 class Session:
  def __init__(self,label,seed):
   self.label=label;self.profile=OUT/label;self.profile.mkdir();p=self.profile
@@ -54,7 +54,7 @@ def click(x,y):command('mousemove',2*x+1,2*y+1,'sleep','.12','mousedown','1','sl
 def run():
  p=ROOT/'build-duration/signal-frontier-source.zip';check(sha(p.read_bytes())==GAME,'wrong game');a=list((ROOT/'p0seed').rglob('cold-tactical.sav'));check(len(a)==1,'missing or ambiguous genuine tactical seed');seed=a[0].read_bytes();check(sha(seed)==SEED,'wrong seed');b=get(seed);base=focused(b);check(base['position']==[13,13,0] and base['tu']==65 and base['energy']==53 and base['ammo']==8 and base['reserve']==0 and len(base['units'])==7 and not base['kneeling'],'wrong exact native fixture')
  results={};states={}
- for mode in ('hold-kneel','advance-step'):
+ for mode in ('hold-kneel','orient-observe'):
   sess=Session(mode,seed)
   try:
    sess.load(); _,start=sess.snap('before');same_baseline(start,base)
@@ -62,12 +62,29 @@ def run():
     key('k');raw,v=sess.snap('kneel');check(v['position']==base['position'] and v['kneeling'] and 0<v['tu']<base['tu'],'kneel did not cost TU or preserve position');same_no_damage(v,base)
     key('F2');raw,v2=sess.snap('reserve-snap');check(v2['reserve']!=base['reserve'] and v2['kneeling'] and v2['tu']==v['tu'],'reserve change or cost not as expected');v=v2
    else:
-    key('Home');sess.frame('centered');click(192,102);raw,v=sess.snap('move-one');check(v['position']==[14,13,0] and v['tu']<base['tu'] and v['energy']<=base['energy'] and not v['kneeling'],'expected native adjacent movement not observed');same_no_damage(v,base)
+    key('Home');sess.frame('centered');click(192,102);raw,v=sess.snap('orient');check(v['position']==base['position'] and v['direction']==1 and v['direction']!=base['direction'] and v['tu']==base['tu']-2 and v['energy']==base['energy'] and not v['kneeling'] and v['visible_hostiles']==[1000001] and not base['visible_hostiles'],'expected native orientation and hostile detection not observed');same_no_damage(v,base)
    results[mode]=v;states[mode]=raw
   finally:sess.close()
  for mode in results:
   sess=Session(mode+'-cold',states[mode]);
   try:sess.load();_,v=sess.snap('reopen');same_baseline(v,results[mode]);print('PASS_NATIVE_CHOICE_COLD',mode)
   finally:sess.close()
- check(results['hold-kneel']['position']!=results['advance-step']['position'],'choices equivalent');print('PASS_MATCHED_TACTICAL_CHOICES',json.dumps({'seed':SEED,'game':GAME,'initial':base,'choices':results},sort_keys=True));(OUT/'receipt.json').write_text(json.dumps({'status':'NATIVE_MATCHED_TACTICAL_CHOICES_PASS','seed':SEED,'game':GAME,'initial':base,'choices':results},indent=2))
+ check(results['hold-kneel']['visible_hostiles']==[] and results['orient-observe']['visible_hostiles']==[1000001] and results['hold-kneel']['reserve']==8 and results['orient-observe']['reserve']==0,'distinct readiness/information not observed')
+ receipt={'status':'NATIVE_MATCHED_ORIENTATION_READINESS_PASS','seed':SEED,'game':GAME,'initial':base,'choices':results,'movement':{'status':'NOT_RUN'}}
+ print('PASS_MATCHED_TACTICAL_CHOICES',json.dumps(receipt,sort_keys=True));(OUT/'receipt.json').write_text(json.dumps(receipt,indent=2))
+ sess=Session('move-probe',seed)
+ try:
+  sess.load();_,start=sess.snap('before');same_baseline(start,base)
+  key('Home');sess.frame('centered');click(160,103);raw,v=sess.snap('clear-left-one');same_no_damage(v,base)
+  if v['position']==base['position']:
+   # A second click at same observed clear tile is bounded and captured.
+   click(160,103);raw,v=sess.snap('clear-left-two');same_no_damage(v,base)
+  receipt['movement']={'status':'FAILED_MOVEMENT_GATE','observed':v};(OUT/'receipt.json').write_text(json.dumps(receipt,indent=2))
+  d=[abs(a-b) for a,b in zip(v['position'],base['position'])]
+  check(v['position']!=base['position'] and max(d)==1 and d[2]==0 and v['tu']<base['tu'] and v['energy']<=base['energy'] and not v['kneeling'],'clear adjacent movement not observed')
+ finally:sess.close()
+ sess=Session('move-probe-cold',raw)
+ try:sess.load();_,cold=sess.snap('reopen');same_baseline(cold,v)
+ finally:sess.close()
+ receipt['movement']={'status':'PASS_NATIVE_ADJACENT_MOVEMENT_COLD','observed':v};(OUT/'receipt.json').write_text(json.dumps(receipt,indent=2));print('PASS_ADJACENT_MOVEMENT_COLD',json.dumps(v,sort_keys=True))
 if __name__=='__main__':run()

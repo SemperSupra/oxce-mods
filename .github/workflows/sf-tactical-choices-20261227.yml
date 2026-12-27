@@ -1,4 +1,4 @@
-name: Signal Frontier native matched tactical choices
+name: Signal Frontier native matched readiness and orientation with movement probe
 on:
   push:
     branches: [rdte/sf-tactical-choices-20261227]
@@ -119,7 +119,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tactical-matched-choices-duration
+          name: tactical-matched-choices-retry-duration
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/tac-a-evidence/*.png
