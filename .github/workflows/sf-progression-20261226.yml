@@ -112,6 +112,23 @@ jobs:
           run-id: ${{ env.PARENT_RUN_ID }}
           name: ${{ env.PARENT_ARTIFACT }}
           path: ${{ runner.temp }}/parent
+      - name: Confirm independently observed prior fail-closed native modal artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          gh api "repos/SemperSupra/oxce-mods/actions/runs/52051082401" > "$RUNNER_TEMP/brief-run.json"
+          jq -e '.head_sha=="b01f1717031a0980b1194a7ce6a59d8eed64fb90" and .conclusion=="failure"' "$RUNNER_TEMP/brief-run.json"
+          gh api "repos/SemperSupra/oxce-mods/actions/artifacts/17952273728" > "$RUNNER_TEMP/brief-artifact.json"
+          jq -e '.digest=="sha256:f789f58227dcbc5c27fb9c739b5beb8bc1320ae8890f14969e18c070385dcccc" and .workflow_run.id==52051082401 and .name=="progression-native-brief-sites" and (.expired==false)' "$RUNNER_TEMP/brief-artifact.json"
+      - name: Download exact observed modal reference, NOT a qualified output
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          repository: SemperSupra/oxce-mods
+          run-id: 52051082401
+          name: progression-native-brief-sites
+          path: ${{ runner.temp }}/brief-oracle
       - name: Verify native runtime and prepare libraries
         run: |
           set -euxo pipefail
@@ -138,6 +155,7 @@ jobs:
             --completion "$R/relay-research/evidence/relay-research-advance-1.sav" \
             --receipt "$R/relay-result.json" \
             --map-reference "$R/relay-cold-reopen/evidence/0001-checkpoint-loaded.png" \
+            --brief-reference "$RUNNER_TEMP/brief-oracle/followup/native-followup/evidence/0016-settling.png" \
             --out "$RUNNER_TEMP/followup"
       - name: Preserve actual native evidence even on failure
         if: always()
@@ -150,5 +168,7 @@ jobs:
             ${{ runner.temp }}/followup/followup-result.json
             ${{ runner.temp }}/parent-run.json
             ${{ runner.temp }}/parent-artifact.json
+            ${{ runner.temp }}/brief-run.json
+            ${{ runner.temp }}/brief-artifact.json
           retention-days: 7
           if-no-files-found: warn

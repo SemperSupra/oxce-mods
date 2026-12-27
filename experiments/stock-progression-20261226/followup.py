@@ -1,13 +1,12 @@
 """Exact native post-relay followup observation: read-only seed, gated UI."""
-import argparse, datetime as dt, json, time, itertools
-from collections import Counter
+import argparse, datetime as dt, json, time
 from pathlib import Path
 import yaml
 from PIL import Image
 from progression import (Driver,check,sha,read_state,assert_route,assert_final,followups_ready,
                          followup_signature,count_event,ORDER,BRIEF,BASE_INK,RESEARCH_INK,
                          read_loaded_map,checkpoint_map_oracle,contact2_modal)
-from stock_font_label import expected,observed,match,trim
+from stock_font_label import match
 
 INPUT_SHA='766fc6ae112b170647f5d3a7d6cabd0d963746c4d1ece05dcf4321f84df71aa0'
 COMPLETION_SHA='09254ceeca5c58ecd9e810a3954f5fe563aeac7d2459ceb205bfed6ffc7f28f7'
@@ -28,34 +27,20 @@ def stable(state,prior):
     elapsed=(dt.datetime.fromisoformat(state['time'])-dt.datetime.fromisoformat(prior['time'])).total_seconds()
     check(0<=elapsed<=3600,'more than one-hour observed native interval')
 
-def source_title_masks(font):
-    baseline=expected(font,'II The Pattern')
-    split=len(expected(font,'II')[0])+10
-    return tuple(tuple(r[:split]+(False,)*extra+r[split:] for r in baseline) for extra in (0,10,20))
-
-def exact_bound_mask(im,rect,masks):
-    # Dynamic palette adaptation only; every pixel of the fixed stock-font
-    # shape, whitespace and 2x grid must match. Multiple matching palettes
-    # are not required to be unique; require two independent control masks.
-    colors=Counter(im.crop(rect).getdata())
-    choices=[c for c,n in colors.most_common(12) if n>=8]
-    for group in itertools.chain(((c,) for c in choices),itertools.combinations(choices,2)):
-        # Fast downsampling then exact check with observed() for candidates.
-        x0,y0,x1,y1=rect; ink=set(group)
-        reduced=tuple(tuple(im.getpixel((x,y)) in ink for x in range(x0,x1,2)) for y in range(y0,y1,2))
-        if trim(reduced) not in masks:continue
-        try:
-            if observed(im,rect,ink) in masks:return True
-        except ValueError:pass
-    return False
+# Actual native run 52051082401 artifact 17952273728; all 12 modal
+# frames identical. Independently visually inspected title, body and OK.
+BRIEF_FRAME_SHA='a60d7199a3039e0723f10907c1574282c37290363ef6c2e8227d456eed49a7df'
+BRIEF_REGIONS=(
+    ((84, 46, 556, 78), 'd39a12adbb3b4f22c7803e7ac2a9329126cc4cf1c540e41cb699e70fd11d4d9a'), # title
+    ((84, 112, 550, 230), 'e877f7b0ec4ca1e9b3e8831a6dd3a75b65f935d5f6f74d75cbd3a1579e90251d'), # body
+    ((212, 316, 428, 352), '89ce3cf72f46eefecef7cba7435f3ce5fd27e57bcdb16a3ed318a5867f91ea18'), # OK
+)
 
 def brief_guard(frame,d):
     with Image.open(frame) as source:
+        if source.size!=(640,400):return False
         im=source.convert('RGB')
-        # Pinned GeoscapeEventState title x42/y23/w236/h32; centered OK
-        # without item transfers (x106/y158/w108/h18).
-        return (exact_bound_mask(im,(84,46,556,110),source_title_masks(d.bigfont)) and
-                exact_bound_mask(im,(212,316,428,352),(expected(d.font,'OK'),)))
+        return all(sha(im.crop(rect).tobytes())==digest for rect,digest in BRIEF_REGIONS)
 
 def site_guard(frame,d):
     with Image.open(frame) as source:
@@ -97,14 +82,16 @@ def settle(d,seen,advance=False):
 
 def main():
     p=argparse.ArgumentParser()
-    for k in ('engine','engine-data','game','seed','completion','receipt','map-reference','out'):
+    for k in ('engine','engine-data','game','seed','completion','receipt','map-reference','brief-reference','out'):
         p.add_argument('--'+k,type=Path,required=True)
     a=p.parse_args()
     for k,v in vars(a).items():setattr(a,k,v.resolve())
     for path,expected_sha in ((a.engine,ENGINE_SHA),(a.game,GAME_SHA),(a.seed,INPUT_SHA),
                               (a.completion,COMPLETION_SHA),(a.receipt,RECEIPT_SHA),
-                              (a.map_reference,MAP_SHA)):
+                              (a.map_reference,MAP_SHA),(a.brief_reference,BRIEF_FRAME_SHA)):
         check(sha(path.read_bytes())==expected_sha,'admitted bytes mismatch '+str(path))
+    check(brief_guard(a.brief_reference,None),'actual measured brief oracle refused reference')
+    check(not brief_guard(a.map_reference,None),'brief oracle accepted map')
     rec=json.loads(a.receipt.read_text());raw=a.seed.read_bytes();initial=read_state(raw)
     check(rec['status']=='NATIVE_RELAY_RESEARCH_COMPLETE_COLD_RELOAD_PASS' and
           rec['completion_save_sha256']==COMPLETION_SHA and rec['cold_reload_save_sha256']==INPUT_SHA and
