@@ -61,7 +61,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
           run-id: 52231179029
-          name: relay-sector-replay
+          name: relay-oriented-replay
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         if: matrix.cell != 'generator'
