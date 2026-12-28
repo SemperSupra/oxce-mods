@@ -1,7 +1,7 @@
 name: Relay source build and stock campaign
 on:
   push:
-    branches: [rdte/relay-cost-continuity-20261228]
+    branches: [rdte/relay-visual-207-20261228]
     paths: ['.github/workflows/relay-source-victory.yml']
 permissions:
   actions: read
@@ -27,9 +27,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir "$RUNNER_TEMP/studio"
           git -C "$RUNNER_TEMP/studio" init -q
-          git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git 433b3a0b45b178e04b04582684bbfbeb7c82348b
+          git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git fda040e0230e1fffcc61554df99eb982768a0bbb
           git -C "$RUNNER_TEMP/studio" checkout -q --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = 433b3a0b45b178e04b04582684bbfbeb7c82348b
+          test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = fda040e0230e1fffcc61554df99eb982768a0bbb
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.23.12'
+          cache: false
       - name: Rebuild polished art and orders from source
         run: |
           set -euxo pipefail
@@ -39,7 +43,7 @@ jobs:
           git diff --check
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
           cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
-          echo "82994570a49f73c44dd060abf4eeff0037dbc1de370532ee66ce2bf13525cfae  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          echo "c061f2026a662d9414ad2305b2e82de999f9a9bcbb8c0d95fe9851bcd797c81b  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
       - name: Check owning generator tests
         if: matrix.cell == 'generator'
         run: |
@@ -91,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: cost-${{ matrix.cell }}
+          name: visual207-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/tac-c-evidence/*.sav
             ${{ runner.temp }}/tac-c-evidence/*.png
