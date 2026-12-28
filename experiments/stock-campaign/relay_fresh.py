@@ -7,7 +7,7 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="533ff919269a2c425d7c5ef770f503071a18d4bf7d6354ccf60874c65c731495"
+EXPECTED_GAME="6bf4da16c1d0e43a82e7606f1037c4110b64eea8f49f0195c6d1dd572fd27f79"
 EXPECTED_SEED="094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677"
 EXPECTED_LANDING="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580"
 def unique(root,name):

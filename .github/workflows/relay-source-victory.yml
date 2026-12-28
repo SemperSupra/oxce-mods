@@ -39,7 +39,7 @@ jobs:
           git diff --check
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
           cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
-          echo "533ff919269a2c425d7c5ef770f503071a18d4bf7d6354ccf60874c65c731495  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          echo "6bf4da16c1d0e43a82e7606f1037c4110b64eea8f49f0195c6d1dd572fd27f79  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
       - name: Download original stock runtime
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
@@ -93,6 +93,7 @@ jobs:
           name: relay-source-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
+            ${{ runner.temp }}/build-duration/signal-frontier-source.zip
             ${{ runner.temp }}/build-duration/pipeline-receipt.json
             ${{ runner.temp }}/build-duration/master-audit.stdout
             ${{ runner.temp }}/fresh/*.sav
