@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [fresh, replay]
+        cell: [center, wide]
     env:
       CELL: ${{ matrix.cell }}
     steps:
@@ -60,8 +60,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
-          run-id: ${{ matrix.cell == 'replay' && '52230425201' || '51947064780' }}
-          name: ${{ matrix.cell == 'replay' && 'relay-isolated-fresh' || 'opening-transport-cold-duration' }}
+          run-id: 52231179029
+          name: relay-sector-replay
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         if: matrix.cell != 'generator'
@@ -86,17 +86,7 @@ jobs:
           run_stage() {
             timeout -k 10s 720s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "experiments/stock-campaign/$1.py"
           }
-          if test "$CELL" = replay; then
-            cp -r "$RUNNER_TEMP/p0seed/travel" "$RUNNER_TEMP/travel"
-            cp -r "$RUNNER_TEMP/p0seed/fresh" "$RUNNER_TEMP/fresh"
-            echo "56a59747ed9846c7c819346904985e682fe7303ae77c07103204560ca90f6528  $RUNNER_TEMP/travel/tactical-opening-retry.sav" | sha256sum -c
-          else
-            export CELL=duration
-            run_stage opening_retention_20261226
-            mv "$RUNNER_TEMP/campaign-opening" "$RUNNER_TEMP/fresh"
-            run_stage relay_transport
-          fi
-          run_stage relay_fresh
+          run_stage relay_continue
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
