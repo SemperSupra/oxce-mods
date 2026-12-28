@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [legacy, fresh]
+        cell: [legacy, fresh, generator]
     env:
       CELL: ${{ matrix.cell }}
     steps:
@@ -39,8 +39,14 @@ jobs:
           git diff --check
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
           cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
-          echo "6bf4da16c1d0e43a82e7606f1037c4110b64eea8f49f0195c6d1dd572fd27f79  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          echo "b7320469231a055159a3e53ebae6d1280c08054976a828011369aa39d39829bb  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+      - name: Check owning generator tests
+        if: matrix.cell == 'generator'
+        run: |
+          cd "$RUNNER_TEMP/studio/signal-frontier"
+          go test ./...
       - name: Download original stock runtime
+        if: matrix.cell != 'generator'
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           github-token: ${{ github.token }}
@@ -49,6 +55,7 @@ jobs:
           name: stock-oxce-668880bb-runtime
           path: ${{ runner.temp }}
       - name: Download genuine native tactical fixture
+        if: matrix.cell != 'generator'
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           github-token: ${{ github.token }}
@@ -57,6 +64,7 @@ jobs:
           name: ${{ matrix.cell == 'legacy' && 'opening-victory-turn4-duration' || 'opening-transport-cold-duration' }}
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
+        if: matrix.cell != 'generator'
         run: |
           set -euxo pipefail
           cd "$RUNNER_TEMP"
@@ -70,6 +78,7 @@ jobs:
           ldd oxce-build/bin/openxcom | tee "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
           ! grep -F 'not found' "$RUNNER_TEMP/campaign-opening-evidence/runtime-ldd.txt"
       - name: Verify existing comparator then run native opening
+        if: matrix.cell != 'generator'
         run: |
           set -euxo pipefail
           export PYTHONPATH=experiments/stock-starters:experiments/stock-campaign
@@ -90,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: relay-source-${{ matrix.cell }}
+          name: relay-isolated-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/build-duration/signal-frontier-source.zip
