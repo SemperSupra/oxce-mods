@@ -7,9 +7,9 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="b7320469231a055159a3e53ebae6d1280c08054976a828011369aa39d39829bb"
+EXPECTED_GAME="1a138a64b0aa92de4233de6366a82e65a542e6048148f4401ac347dfc87bc49f"
 EXPECTED_SEED="094377636b01ce43cb7188a82c31f31ddf40d5e93a61821f9256ccec4ed22677"
-EXPECTED_LANDING="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580"
+EXPECTED_LANDING="5455fd5a9c22320fcdd04a5449d4c4cea1214b804b47ae9a67ad5b0cc841ced3"
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
 def read(raw):

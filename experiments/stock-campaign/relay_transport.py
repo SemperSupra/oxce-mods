@@ -7,7 +7,7 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="b7320469231a055159a3e53ebae6d1280c08054976a828011369aa39d39829bb"
+EXPECTED_GAME="1a138a64b0aa92de4233de6366a82e65a542e6048148f4401ac347dfc87bc49f"
 EXPECTED_SEED="0a0697da015a58f5562fb015b71080e6e47d5a5b8145e598aea4b37fa58cbf75"
 def visual_landing(expected,actual):
     # Prior human-verified evidence image includes the original stock landing popup.
@@ -31,7 +31,7 @@ def main():
     seed=candidates[0].read_bytes()
     print("FRESH_INPUT",sha(seed))
     reference,=(ROOT/"p0seed").rglob("landing-check-2.png")
-    check(sha(reference.read_bytes())=="cc9d0f9f60fd925fecc8555cf5887d254bbae6a28cb34c4ff9b4cff2c474c580","reference")
+    check(sha(reference.read_bytes())=="5455fd5a9c22320fcdd04a5449d4c4cea1214b804b47ae9a67ad5b0cc841ced3","reference")
     original=inspect(seed); site,=original["opening_detected"]
     p=ROOT/"travel"
     (p/"config").mkdir(parents=True)

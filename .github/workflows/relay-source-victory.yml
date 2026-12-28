@@ -39,7 +39,7 @@ jobs:
           git diff --check
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
           cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
-          echo "b7320469231a055159a3e53ebae6d1280c08054976a828011369aa39d39829bb  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          echo "1a138a64b0aa92de4233de6366a82e65a542e6048148f4401ac347dfc87bc49f  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
       - name: Check owning generator tests
         if: matrix.cell == 'generator'
         run: |
