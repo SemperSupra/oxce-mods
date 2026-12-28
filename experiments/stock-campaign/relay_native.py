@@ -155,6 +155,19 @@ def run():
    errors.append(mode+': '+str(err));receipt['choices'].setdefault(mode,{})['error']=str(err);save();print('CELL_FAILURE',mode,str(err))
   finally:
    if not sess.console.closed:sess.close()
+ try:
+  withdraw('no-shot',seed)
+  sess=Session('step',seed)
+  try:
+   sess.load();key('Home');sess.frame('centered');click(160,103);raw,v=sess.snap('one')
+   if v['position']==base['position']:
+    click(160,103);raw,v=sess.snap('two')
+   check(max(abs(i-j) for i,j in zip(v['position'],base['position']))==1 and v['tu']<base['tu'] and v['ammo']==8,'movement')
+  finally:sess.close()
+  cold('step',raw,v)
+  receipt['move']=v;save()
+ except Exception as err:
+  errors.append('withdrawal control or move: '+str(err));save()
  if not errors:
   check(all(x['next_player_turn']['turn']==2 for x in receipt['choices'].values()),'mismatched horizon');receipt['status']='PASS_NATIVE_EQUAL_HORIZON_COMPARISON';save()
  else:

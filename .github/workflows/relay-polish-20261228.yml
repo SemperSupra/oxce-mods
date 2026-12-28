@@ -1,4 +1,4 @@
-name: Signal Frontier native tactical Relay Outpost withdrawal and roster continuity
+name: Signal Frontier native tactical Relay Outpost sample recovery, movement and no-shot withdrawal
 on:
   push:
     branches: [rdte/relay-polish-20261228]
@@ -75,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: relay-withdraw-${{ matrix.cell }}
+          name: relay-recovery-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/campaign-opening-evidence
             ${{ runner.temp }}/build-duration/signal-frontier-source.zip

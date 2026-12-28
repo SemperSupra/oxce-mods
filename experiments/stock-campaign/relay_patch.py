@@ -7,7 +7,7 @@ def require(ok,msg):
     if not ok: raise ValueError(msg)
 terrain='data/SF_ORIGINAL/TERRAIN/SFROOM.PCK'
 lang='user/mods/signal-frontier/Language/en-US.yml'
-brief='The relay went silent. Every graft monitor at the clinic skipped a beat. Probes are still active.{NEWLINE}{NEWLINE}Secure the site for a relay sample. If you miss it, run a passive survey at base.{NEWLINE}{NEWLINE}Return to any blue deck tile. Carry unconscious crew. Choose ABORT to check the active count.'
+brief='Every graft monitor at the clinic skipped a beat. Then the relay went silent. Probes are active.{NEWLINE}{NEWLINE}Recover a disabled or destroyed probe for a sample. No sample? Run a passive survey at base.{NEWLINE}{NEWLINE}Return to any blue deck tile. Carry unconscious crew. Choose ABORT to check the count.'
 def change(path,dest,mode):
     require(mode=='both','unknown treatment')
     require(Path(path).resolve()!=Path(dest).resolve(),'keep original')
