@@ -1,9 +1,10 @@
 --- a/cmd/sf-media/art_sprite.go
 +++ b/cmd/sf-media/art_sprite.go
-@@ -175,3 +175,6 @@
+@@ -175,4 +175,7 @@
  		a.ellipse(neck, 8, 5, 5, spriteOutline)
  		a.ellipse(neck, 8, 4, 4, spriteIvory)
 +		// Inset crown tab remains visible over waist-high occlusion.
 +		a.rect(neck-2, 5, neck+2, 6, spriteShadow)
 +		a.rect(neck-1, 5, neck+1, 6, spriteAmber)
  		a.line(neck-3, 12, neck+3, 12, spriteShadow)
+ 		// Tapered shoulder outline, warm ceramic plates and inset signal harness.
