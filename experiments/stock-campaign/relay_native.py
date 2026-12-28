@@ -62,6 +62,38 @@ def cold(mode,raw,v):
  sess=Session(mode+'-cold',raw)
  try:sess.load();_,w=sess.snap('reopen');same(w,v);print('PASS_NATIVE_COLD',mode)
  finally:sess.close()
+def strategic(session,tag):
+ for i in range(7):
+  session.frame(tag+str(i))
+  check(not session.quick.exists(),'stale F5')
+  key('F5');time.sleep(1)
+  if session.quick.exists():
+   raw=session.quick.read_bytes();session.quick.unlink()
+   (OUT/(tag+'.sav')).write_bytes(raw)
+   h,g=yaml.safe_load_all(raw)
+   check('battleGame' not in g and h['version']=='Extended 8.6.5','not strategic')
+   crew=g['bases'][0]['soldiers']
+   check(sorted(u['id'] for u in crew)==[1,2,3,4],'lost or unexpected crew')
+   return raw,g
+  key('Return')
+ raise RuntimeError('strategic save not reached')
+def withdraw(mode,raw):
+ s=Session(mode+'-egress',raw)
+ try:
+  s.load();s.frame('restored')
+  click(256,168);s.frame('count');click(242,117)
+  _,cancel=s.snap('cancel');same(cancel,focused(get(raw)))
+  click(256,168);s.frame('confirm');click(75,117);s.frame('debrief')
+  click(35,186);campaign,g=strategic(s,mode+'-post')
+ finally:s.close()
+ s=Session(mode+'-strategic',campaign)
+ try:
+  s.load();_,g2=strategic(s,mode+'-reload')
+  for field in ('soldiers','items'):
+   check(g['bases'][0].get(field)==g2['bases'][0].get(field),'cold base mismatch '+field)
+  print('WITHDRAWAL_RELOAD_PASS',mode)
+ finally:s.close()
+
 def run():
  p=ROOT/'build-duration/signal-frontier-source.zip';check(sha(p.read_bytes())==GAME,'wrong game');a=list((ROOT/'p0seed').rglob('orient-observe-orient.sav'));check(len(a)==1,'missing or ambiguous genuine visible tactical seed');seed=a[0].read_bytes();check(sha(seed)==SEED,'wrong seed');base=focused(get(seed))
  check(base['turn']==1 and base['selected']==1 and base['position']==[13,13,0] and base['tu']==63 and base['energy']==53 and base['ammo']==8 and base['reserve']==0 and base['direction']==1 and base['visible_hostiles']==[1000001] and len(base['units'])==7,'wrong exact visible native fixture')
@@ -117,6 +149,7 @@ def run():
    receipt['choices'][mode]['next_player_turn']=v2;save();v=v2
    sess.close()
    cold(mode,raw,v)
+   withdraw(mode,raw)
    receipt['choices'][mode]['status']='PASS_NATIVE_EQUAL_HORIZON_COLD';save()
   except Exception as err:
    errors.append(mode+': '+str(err));receipt['choices'].setdefault(mode,{})['error']=str(err);save();print('CELL_FAILURE',mode,str(err))
