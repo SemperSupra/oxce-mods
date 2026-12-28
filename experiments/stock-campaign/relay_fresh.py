@@ -172,9 +172,11 @@ def main():
             if nxt is None:
                 frame=sess.frame("end-turn-screen-%d-%d"%(oldturn,attempt))
                 words=ocr(frame,(80,115,560,300))
-                if 'SIGNAL FRONTIER' in words and 'PRESS A KEY' in words:
+                if 'SIGNAL FRONTIER' in words and 'A KEY' in words:
                     click(160,139);time.sleep(.7)
                 if 'SECUR' in ocr(frame,(0,0,640,70)):return None
+                if 'UNCONSCIOUS' in words or 'PANICKED' in words or 'BERSERK' in words:
+                    click(160,121);time.sleep(.8)
                 if "HAS DIED" in words and "FATAL WOUND" in words:
                     print("ACK_NATIVE_FATAL_WOUND",repr(words),sha(frame.read_bytes()))
                     click(160,121);time.sleep(.8)
@@ -201,6 +203,15 @@ def main():
         # Grounded initial deck moves, subsequent patrol waypoints are fixed map sectors; only visible contacts targeted.
         # Save data is read-only feedback, no tactical quickload/restart inside this rep.
         patrol={1:[(14,13),(14,11),(15,10),(15,8),(15,5),(12,5)],2:[(16,12),(17,11),(17,9),(16,7),(14,7),(12,5)],3:[(16,15),(18,14),(18,12),(17,10),(16,7)],4:[(12,15),(11,14),(9,14),(7,14),(5,14),(5,10),(5,7)]}
+        # Mirror the sweep around the actual craft quadrant. Remap crew by
+        # their start pads so movement through each edge stays local.
+        pads={u['id']:u['position'][:2] for u in state['battleGame']['units'] if u['faction']==0}
+        flipx=sum(a for a,b in pads.values())<40
+        flipy=sum(b for a,b in pads.values())<40
+        def mirror(x,y):return (19-x if flipx else x,19-y if flipy else y)
+        slots={(13,13):1,(16,13):2,(16,16):3,(13,16):4}
+        patrol={uid:[mirror(*xy) for xy in patrol[slots[mirror(*pad)]]] for uid,pad in pads.items()}
+        print('PAD_SWEEP',pads,patrol)
         def alive_enemies(bg,visible=False):
             return [u for u in bg["units"] if u["faction"]==1 and active(u) and (u.get("visible",False) or not visible)]
         outcome=None
@@ -230,6 +241,8 @@ def main():
                     bg=state["battleGame"];unit=next(u for u in bg["units"] if u["id"]==uid)
                     goal=patrol[uid][min(rep,len(patrol[uid])-1)]
                     if list(goal)==unit["position"][:2]:break
+                    origin=unit['position'][:2]
+                    goal=tuple(q+max(-2,min(2,t-q)) for q,t in zip(origin,goal))
                     state,moved=move_or_fire(uid,state,[*goal,0])
                     if not moved:break
                     if unit["tu"]<20:break
@@ -248,6 +261,8 @@ def main():
             middle=ocr(frame,(80,115,560,300))
             if "SIGNAL FRONTIER" in middle and "CLICK OR PRESS A KEY" in middle and ("PROBES" in middle or "SURVEY" in middle or "TURN" in middle):
                 print("ACK_NATIVE_NEXT_TURN",repr(middle),sha(frame.read_bytes()));click(160,139);time.sleep(1.0)
+            elif "UNCONSCIOUS" in middle or "PANICKED" in middle:
+                click(160,121)
             elif "HAS DIED" in middle and "FATAL WOUND" in middle:
                 print("ACK_NATIVE_FATAL_WOUND",repr(middle),sha(frame.read_bytes()));click(160,121)
             time.sleep(1.0)
