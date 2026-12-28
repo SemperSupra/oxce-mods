@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: ${{ matrix.cell }}
+    name: Stock Relay ${{ matrix.cell }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
