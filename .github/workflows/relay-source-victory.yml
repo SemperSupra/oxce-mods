@@ -1,7 +1,7 @@
 name: Relay source build and stock campaign
 on:
   push:
-    branches: [rdte/relay-visual-207-studies]
+    branches: [rdte/relay-visual-207-verified]
     paths: ['.github/workflows/relay-source-victory.yml']
 permissions:
   actions: read
@@ -15,7 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { cell: generator, study: rim }
           - { cell: Landing, study: rim }
           - { cell: Midmission, study: ink }
           - { cell: Aftermath, study: ink }

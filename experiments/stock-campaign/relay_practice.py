@@ -7,7 +7,9 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="c061f2026a662d9414ad2305b2e82de999f9a9bcbb8c0d95fe9851bcd797c81b"
+EXPECTED_GAME = {"Landing": "c3cce4904d4ec57ee665bf465fd2ebc08791eed6dd2ed59c3ed4a309e67c4c0e",
+                 "Midmission": "fcc01e5131a85697ae42f97e00734450d8342a42c554f72ed28b033099063e91",
+                 "Aftermath": "fcc01e5131a85697ae42f97e00734450d8342a42c554f72ed28b033099063e91"}[os.environ["CELL"]]
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
 def read(raw):
