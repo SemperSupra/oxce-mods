@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [center, wide]
+        cell: [Landing, Midmission, Aftermath]
     env:
       CELL: ${{ matrix.cell }}
     steps:
@@ -61,7 +61,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: SemperSupra/oxce-mods
           run-id: 52231179029
-          name: relay-oriented-replay
+          name: relay-oriented-fresh
           path: ${{ runner.temp }}/p0seed
       - name: Verify native runtime and prepare libraries
         if: matrix.cell != 'generator'
@@ -86,12 +86,12 @@ jobs:
           run_stage() {
             timeout -k 10s 720s xvfb-run -a -s '-screen 0 640x400x24' /usr/bin/python3 -Bu "experiments/stock-campaign/$1.py"
           }
-          run_stage relay_continue
+          run_stage relay_practice
       - name: Preserve actual native evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: relay-oriented-${{ matrix.cell }}
+          name: relay-practice-${{ matrix.cell }}
           path: |
             ${{ runner.temp }}/tac-c-evidence/*.sav
             ${{ runner.temp }}/tac-c-evidence/*.png
