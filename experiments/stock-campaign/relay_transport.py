@@ -7,7 +7,7 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="1a138a64b0aa92de4233de6366a82e65a542e6048148f4401ac347dfc87bc49f"
+EXPECTED_GAME="763b485b80197031f6e5b956119daaa18ca44f62d3d766888a4da40c889d60d6"
 EXPECTED_SEED="0a0697da015a58f5562fb015b71080e6e47d5a5b8145e598aea4b37fa58cbf75"
 def visual_landing(expected,actual):
     # Prior human-verified evidence image includes the original stock landing popup.
