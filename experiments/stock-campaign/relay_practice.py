@@ -7,7 +7,7 @@ import yaml
 from reload import ROOT, STOCK, sha, check, capture, command, click
 from verify_campaign import inspect, progress
 
-EXPECTED_GAME="c061f2026a662d9414ad2305b2e82de999f9a9bcbb8c0d95fe9851bcd797c81b"
+EXPECTED_GAME="da7fce2d2c0d51c3b06a9caad1848a344055b44d97da67e26d2fac0402c8f49e"
 def unique(root,name):
     a=list(root.rglob(name)); check(len(a)==1,"missing/ambiguous "+name); return a[0]
 def read(raw):
