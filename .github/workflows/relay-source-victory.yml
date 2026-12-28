@@ -1,7 +1,7 @@
 name: Relay source build and stock campaign
 on:
   push:
-    branches: [rdte/relay-visual-207-20261228]
+    branches: [rdte/relay-visual-207-studies]
     paths: ['.github/workflows/relay-source-victory.yml']
 permissions:
   actions: read
@@ -14,8 +14,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [generator, Landing, Midmission, Aftermath]
+        include:
+          - { cell: generator, study: rim }
+          - { cell: Landing, study: rim }
+          - { cell: Midmission, study: ink }
+          - { cell: Aftermath, study: ink }
     env:
+      STUDIO: ${{ matrix.study == 'rim' && 'b8b3b31ee43fd72fc8c4a290c47c490997baf827' || 'b363deff82e90e5765df57469c765e42a681a4a8' }}
+      PIN: ${{ matrix.study == 'rim' && 'c3cce4904d4ec57ee665bf465fd2ebc08791eed6dd2ed59c3ed4a309e67c4c0e' || 'fcc01e5131a85697ae42f97e00734450d8342a42c554f72ed28b033099063e91' }}
       CELL: ${{ matrix.cell }}
     steps:
       - name: Fetch public experiment and exact Studio game
@@ -27,9 +33,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir "$RUNNER_TEMP/studio"
           git -C "$RUNNER_TEMP/studio" init -q
-          git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git fda040e0230e1fffcc61554df99eb982768a0bbb
+          git -C "$RUNNER_TEMP/studio" fetch -q --depth 1 https://github.com/SemperSupra/oxce-mod-studio.git "$STUDIO"
           git -C "$RUNNER_TEMP/studio" checkout -q --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = fda040e0230e1fffcc61554df99eb982768a0bbb
+          test "$(git -C "$RUNNER_TEMP/studio" rev-parse HEAD)" = "$STUDIO"
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version: '1.23.12'
@@ -43,7 +49,7 @@ jobs:
           git diff --check
           python3 scripts/qualify-signal-frontier-source.py --out "$RUNNER_TEMP/build-duration"
           cmp "$RUNNER_TEMP/build-duration/signal-frontier-source.zip" "$RUNNER_TEMP/build-duration/signal-frontier-mission-source.zip"
-          echo "c061f2026a662d9414ad2305b2e82de999f9a9bcbb8c0d95fe9851bcd797c81b  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
+          echo "$PIN  $RUNNER_TEMP/build-duration/signal-frontier-source.zip" | sha256sum -c
       - name: Check owning generator tests
         if: matrix.cell == 'generator'
         run: |
